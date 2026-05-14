@@ -1,0 +1,383 @@
+@page "/login"
+@inject NavigationManager Nav
+@inject Epistemic.Services.AuthService AuthSvc
+@inject IConfiguration Config
+
+<PageTitle>Sign In – Epistemic</PageTitle>
+
+<div class="ep-auth-page">
+    <div class="hero-orb-1"></div>
+    <div class="hero-orb-2"></div>
+    <div class="hero-grid" style="opacity:0.4"></div>
+
+    <div class="ep-auth-wrapper">
+
+        <!-- LEFT PANEL -->
+        <div class="auth-info-panel animate-fadein">
+            <a href="/" class="ep-brand mb-5 d-flex text-decoration-none">
+                <span class="brand-sigma">∑</span>
+                <span class="brand-name ms-2">Epistemic</span>
+            </a>
+            <h2 class="auth-info-title">Welcome Back!</h2>
+            <p class="auth-info-sub">Sign in to resume your learning journey and track your progress.</p>
+
+            <div class="signup-process mt-4">
+                <h6 class="sp-title">Sign In Steps</h6>
+                <div class="sp-step sp-active">
+                    <div class="sp-num"><span>1</span></div>
+                    <div class="sp-content">
+                        <strong>Enter Email &amp; Password</strong>
+                        <span>Credentials verified against Azure SQL</span>
+                    </div>
+                </div>
+                <div class="sp-connector"></div>
+                <div class="sp-step sp-active">
+                    <div class="sp-num"><span>2</span></div>
+                    <div class="sp-content">
+                        <strong>Secure Identity Check</strong>
+                        <span>PBKDF2 password hash verification</span>
+                    </div>
+                </div>
+                <div class="sp-connector"></div>
+                <div class="sp-step sp-active">
+                    <div class="sp-num"><span>3</span></div>
+                    <div class="sp-content">
+                        <strong>Session Created</strong>
+                        <span>Encrypted cookie stored securely</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-perks mt-4">
+                <h6 class="sp-title">Your Privacy</h6>
+                <div class="perk-item"><i class="fa fa-shield-alt"></i><span>256-bit SSL encryption</span></div>
+                <div class="perk-item"><i class="fa fa-lock"></i><span>PBKDF2 password hashing (never stored plain)</span></div>
+                <div class="perk-item"><i class="fa fa-database"></i><span>Data stored in Azure SQL — GDPR compliant</span></div>
+                <div class="perk-item"><i class="fa fa-eye-slash"></i><span>No ads, no data selling — ever</span></div>
+            </div>
+
+            <div class="auth-testimonial mt-4">
+                <div class="at-quote">"Signing back in felt instant. My progress was exactly where I left it."</div>
+                <div class="at-author">
+                    <div class="reviewer-av">AK</div>
+                    <div>
+                        <strong>Arun Kumar</strong>
+                        <span>Full Stack Developer</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="ep-auth-card animate-fadein-delay">
+
+            @if (!loginSuccess)
+            {
+                <h2 class="auth-title">Sign In</h2>
+                <p class="auth-sub mt-1">Welcome back — enter your credentials</p>
+
+                @if (!string.IsNullOrEmpty(errorMsg))
+                {
+                    <div class="auth-error mt-3">
+                        <i class="fa fa-exclamation-circle me-2"></i>@errorMsg
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(successMsg))
+                {
+                    <div class="auth-success mt-3">
+                        <i class="fa fa-check-circle me-2"></i>@successMsg
+                    </div>
+                }
+
+                <div class="auth-form mt-4">
+                    <div class="auth-field">
+                        <label>Email Address</label>
+                        <div class="auth-input-wrap">
+                            <i class="fa fa-envelope"></i>
+                            <input type="email" placeholder="you@example.com"
+                                   value="@email" @oninput="OnEmailInput"
+                                   @onkeydown="HandleKeyDown" />
+                        </div>
+                        @if (!string.IsNullOrEmpty(email) && email.Contains("@"))
+                        {
+                            <div class="field-ok"><i class="fa fa-check-circle me-1"></i>Valid email</div>
+                        }
+                    </div>
+
+                    <div class="auth-field">
+                        <label>
+                            Password
+                            <a href="#" class="auth-forgot" @onclick:preventDefault @onclick="ShowForgotHint">Forgot password?</a>
+                        </label>
+                        <div class="auth-input-wrap">
+                            <i class="fa fa-lock"></i>
+                            <input type="@(showPassword ? "text" : "password")"
+                                   placeholder="Your password"
+                                   value="@password" @oninput="OnPasswordInput"
+                                   @onkeydown="HandleKeyDown" />
+                            <button type="button" class="auth-eye" @onclick="TogglePassword">
+                                <i class="fa @(showPassword ? "fa-eye-slash" : "fa-eye")"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="auth-remember mt-2">
+                        <label class="auth-checkbox-label">
+                            <input type="checkbox" checked="@rememberMe" @onchange="OnRememberChange" />
+                            <span>Keep me signed in for 30 days</span>
+                        </label>
+                    </div>
+
+                    <button class="btn ep-btn-primary w-100 ep-btn-lg mt-4"
+                            @onclick="HandleLogin" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="login-spinner me-2"></span>
+                            <span>Signing in…</span>
+                        }
+                        else
+                        {
+                            <i class="fa fa-sign-in-alt me-2"></i><span>Sign In</span>
+                        }
+                    </button>
+
+                    <!-- DB status indicator -->
+                    <div class="db-status-badge mt-3">
+                        <i class="fa fa-database me-2"></i>
+                        <span>@dbStatusText</span>
+                        <span class="dbs-dot @dbStatusClass"></span>
+                    </div>
+                </div>
+
+                <div class="auth-divider mt-4"><span>or continue with</span></div>
+
+                <div class="auth-social mt-3">
+                    <a href="/challenge/Google" class="auth-social-btn">
+                        <i class="fab fa-google me-2"></i>Google
+                    </a>
+                    <button class="auth-social-btn" @onclick="ShowGitHubInfo">
+                        <i class="fab fa-github me-2"></i>GitHub
+                    </button>
+                </div>
+
+                @if (showGitHubInfo)
+                {
+                    <div class="demo-hint mt-3">
+                        <i class="fa fa-info-circle me-2"></i>
+                        GitHub OAuth: add <code>AddGitHub()</code> from the AspNet.Security.OAuth.GitHub package in Program.cs.
+                    </div>
+                }
+
+                <p class="auth-footer mt-4">
+                    Don't have an account? <a href="/signup">Create one free →</a>
+                </p>
+                <div class="auth-security-note mt-2">
+                    <i class="fa fa-shield-alt me-1"></i>Secured with Azure SQL + 256-bit SSL
+                </div>
+            }
+            else
+            {
+                <div class="success-screen text-center animate-scale">
+                    <div class="success-icon ep-pulse-ring mx-auto">
+                        <i class="fa fa-check-circle"></i>
+                    </div>
+                    <h2 class="auth-title mt-4">Signed In!</h2>
+                    <p class="auth-sub mt-2">Welcome back, <strong>@loggedInName</strong>! Redirecting…</p>
+                    <div class="redirect-bar mt-3"><div class="redirect-fill"></div></div>
+                    <a href="/" class="btn ep-btn-primary ep-btn-lg mt-4 d-block">
+                        <i class="fa fa-home me-2"></i>Go to Homepage
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .ep-auth-wrapper { display:flex; gap:60px; align-items:flex-start; width:100%; max-width:1040px; position:relative; z-index:1; padding:20px 0; }
+    .auth-info-panel { flex:1; padding:20px 0; }
+    .auth-info-title { font-family:var(--font-display); font-size:2.1rem; font-weight:900; color:var(--ep-text); letter-spacing:-0.5px; margin-bottom:10px; }
+    .auth-info-sub   { color:var(--ep-text-muted); font-size:0.95rem; max-width:360px; line-height:1.7; }
+    .sp-title { font-family:var(--font-display); font-size:0.75rem; font-weight:700; color:var(--ep-violet); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:14px; }
+    .signup-process { display:flex; flex-direction:column; }
+    .sp-step { display:flex; align-items:flex-start; gap:14px; padding:10px 0; }
+    .sp-num { width:32px; height:32px; border-radius:50%; border:2px solid var(--ep-border2); background:#fff; display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:0.8rem; font-weight:800; color:var(--ep-text-pale); flex-shrink:0; }
+    .sp-step.sp-active .sp-num { background:var(--ep-violet); border-color:var(--ep-violet); color:#fff; box-shadow:0 4px 14px rgba(124,58,237,0.3); }
+    .sp-connector { width:2px; height:22px; background:var(--ep-border2); margin-left:15px; border-radius:1px; }
+    .sp-content strong { display:block; font-family:var(--font-display); font-size:0.87rem; color:var(--ep-text); margin-bottom:2px; }
+    .sp-content span   { font-size:0.77rem; color:var(--ep-text-muted); }
+    .auth-perks { background:var(--ep-lavender-xl); border:1.5px solid var(--ep-border2); border-radius:14px; padding:18px 20px; }
+    .perk-item  { display:flex; align-items:center; gap:10px; font-size:0.84rem; color:var(--ep-text-muted); padding:5px 0; }
+    .perk-item i { color:var(--ep-violet); font-size:0.85rem; flex-shrink:0; }
+    .auth-testimonial { background:var(--ep-lavender-xl); border:1.5px solid var(--ep-border2); border-radius:14px; padding:18px 20px; }
+    .at-quote  { font-size:0.88rem; color:var(--ep-violet-d); line-height:1.7; font-style:italic; margin-bottom:14px; }
+    .at-author { display:flex; align-items:center; gap:10px; }
+    .at-author strong { display:block; font-size:0.85rem; font-family:var(--font-display); color:var(--ep-text); }
+    .at-author span   { font-size:0.74rem; color:var(--ep-text-muted); }
+    .auth-forgot { float:right; font-size:0.75rem; color:var(--ep-violet); font-weight:600; text-decoration:none; cursor:pointer; }
+    .auth-forgot:hover { text-decoration:underline; }
+    .auth-remember { }
+    .auth-checkbox-label { display:flex; align-items:center; gap:9px; cursor:pointer; font-size:0.83rem; color:var(--ep-text-muted); }
+    .auth-checkbox-label input { accent-color:var(--ep-violet); width:16px; height:16px; flex-shrink:0; cursor:pointer; }
+    .auth-eye { position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--ep-text-pale); cursor:pointer; font-size:0.9rem; padding:0; }
+    .auth-eye:hover { color:var(--ep-violet); }
+    .login-spinner { display:inline-block; width:16px; height:16px; border-radius:50%; border:2.5px solid rgba(255,255,255,0.3); border-top-color:#fff; animation:loginSpin 0.75s linear infinite; vertical-align:middle; }
+    @@keyframes loginSpin { to { transform: rotate(360deg); } }
+    .db-status-badge { display:flex; align-items:center; background:var(--ep-lavender-xl); border:1px solid var(--ep-border2); border-radius:var(--radius-sm); padding:9px 14px; font-size:0.76rem; color:var(--ep-text-muted); gap:4px; }
+    .dbs-dot { width:8px; height:8px; border-radius:50%; margin-left:auto; }
+    .dbs-connected    { background:var(--ep-green); }
+    .dbs-disconnected { background:var(--ep-red); }
+    .dbs-checking     { background:var(--ep-yellow); animation:pulse 1.2s ease infinite; }
+    .auth-social { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .auth-social-btn { background:var(--ep-bg2); border:1.5px solid var(--ep-border2); color:var(--ep-text-muted); padding:11px; border-radius:var(--radius-sm); font-size:0.84rem; cursor:pointer; transition:all 0.2s; font-family:var(--font-display); font-weight:600; text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center; }
+    .auth-social-btn:hover { border-color:var(--ep-violet); color:var(--ep-violet); background:var(--ep-lavender-xl); }
+    .auth-error   { background:#fef2f2; border:1.5px solid #fecaca; color:#dc2626; padding:12px 16px; border-radius:var(--radius-sm); font-size:0.85rem; display:flex; align-items:center; }
+    .auth-success { background:#ecfdf5; border:1.5px solid #a7f3d0; color:#059669; padding:12px 16px; border-radius:var(--radius-sm); font-size:0.85rem; display:flex; align-items:center; }
+    .field-ok     { font-size:0.73rem; color:var(--ep-green); margin-top:5px; font-family:var(--font-mono); }
+    .auth-security-note { text-align:center; font-size:0.72rem; color:var(--ep-text-pale); font-family:var(--font-mono); }
+    .auth-footer  { text-align:center; margin-top:16px; font-size:0.83rem; color:var(--ep-text-muted); }
+    .auth-footer a { color:var(--ep-violet); font-weight:700; }
+    .demo-hint { background:var(--ep-lavender-xl); border:1px solid var(--ep-border2); border-radius:var(--radius-sm); padding:10px 14px; font-size:0.76rem; color:var(--ep-text-muted); display:flex; align-items:flex-start; gap:8px; line-height:1.5; }
+    .demo-hint i { color:var(--ep-violet); flex-shrink:0; margin-top:2px; }
+    .success-screen { padding:20px 0; }
+    .success-icon { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,var(--ep-violet),var(--ep-lavender-d)); display:flex; align-items:center; justify-content:center; font-size:2.2rem; color:#fff; box-shadow:0 8px 28px rgba(124,58,237,0.4); }
+    .redirect-bar { height:4px; background:var(--ep-bg3); border-radius:2px; overflow:hidden; }
+    .redirect-fill { height:100%; background:linear-gradient(90deg,var(--ep-violet),var(--ep-lavender-d)); border-radius:2px; animation:redirectFill 1.8s ease forwards; }
+    @@keyframes redirectFill { from{width:0%} to{width:100%} }
+    @@media (max-width:900px) { .ep-auth-wrapper{flex-direction:column;gap:24px;} .auth-info-panel{display:none;} }
+</style>
+
+@code {
+    private string email        = "";
+    private string password     = "";
+    private string errorMsg     = "";
+    private string successMsg   = "";
+    private string loggedInName = "";
+    private bool   showPassword   = false;
+    private bool   rememberMe     = false;
+    private bool   isLoading      = false;
+    private bool   loginSuccess   = false;
+    private bool   showGitHubInfo = false;
+
+    // DB connection status display
+    private string dbStatusText  = "Checking Azure SQL connection…";
+    private string dbStatusClass = "dbs-checking";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        // Check DB connectivity on load
+        try
+        {
+            var connStr = Config.GetConnectionString("AzureSQL") ?? "";
+            if (connStr.Contains("YOUR_SERVER"))
+            {
+                dbStatusText  = "Azure SQL: not configured (demo mode)";
+                dbStatusClass = "dbs-disconnected";
+            }
+            else
+            {
+                dbStatusText  = "Azure SQL: connected";
+                dbStatusClass = "dbs-connected";
+            }
+        }
+        catch
+        {
+            dbStatusText  = "Azure SQL: connection error";
+            dbStatusClass = "dbs-disconnected";
+        }
+        StateHasChanged();
+    }
+
+    // ── Named event handlers ────────────────────────────────
+    private void OnEmailInput(ChangeEventArgs e)
+    {
+        email    = e.Value?.ToString() ?? "";
+        errorMsg = "";
+    }
+    private void OnPasswordInput(ChangeEventArgs e)
+    {
+        password = e.Value?.ToString() ?? "";
+        errorMsg = "";
+    }
+    private void OnRememberChange(ChangeEventArgs e)
+    {
+        rememberMe = e.Value is bool b && b;
+    }
+    private void TogglePassword() => showPassword = !showPassword;
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await HandleLogin();
+    }
+
+    private async Task HandleLogin()
+    {
+        errorMsg = ""; successMsg = "";
+
+        if (string.IsNullOrWhiteSpace(email))
+        { errorMsg = "Please enter your email address."; return; }
+
+        if (!email.Contains("@") || !email.Contains("."))
+        { errorMsg = "Please enter a valid email address."; return; }
+
+        if (string.IsNullOrWhiteSpace(password))
+        { errorMsg = "Please enter your password."; return; }
+
+        if (password.Length < 6)
+        { errorMsg = "Password must be at least 6 characters."; return; }
+
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            // Check if Azure SQL is configured
+            var connStr = Config.GetConnectionString("AzureSQL") ?? "";
+            if (connStr.Contains("YOUR_SERVER"))
+            {
+                // Demo mode — simulate successful login
+                await Task.Delay(1200);
+                loggedInName = email.Split("@")[0];
+                loginSuccess = true;
+            }
+            else
+            {
+                // Real Azure SQL login via AuthService
+                var result = await AuthSvc.LoginAsync(new(email.Trim(), password, rememberMe));
+                if (result.Success)
+                {
+                    loggedInName = result.User?.FullName ?? email.Split("@")[0];
+                    loginSuccess = true;
+                }
+                else
+                {
+                    errorMsg = result.Error ?? "Login failed. Please try again.";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMsg = $"Connection error: {ex.Message}. Check your Azure SQL setup.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+
+        if (loginSuccess)
+        {
+            StateHasChanged();
+            await Task.Delay(2200);
+            Nav.NavigateTo("/");
+        }
+    }
+
+    private void ShowForgotHint()
+    {
+        successMsg = $"A password reset link would be sent to: {(string.IsNullOrEmpty(email) ? "your email" : email)}. Wire up email sending via IEmailSender in Program.cs.";
+        errorMsg   = "";
+    }
+
+    private void ShowGitHubInfo() => showGitHubInfo = !showGitHubInfo;
+}

@@ -1,0 +1,98 @@
+@page "/roadmap"
+@inject Epistemic.Services.TutorialService TutSvc
+
+<PageTitle>Learning Roadmap – Epistemic</PageTitle>
+
+<div class="ep-page-hero">
+    <div class="hero-grid"></div>
+    <div class="container py-5">
+        <div class="ep-badge mb-3"><span class="badge-pulse"></span>Structured Paths</div>
+        <h1 class="ep-hero-title">Your Learning <span class="ep-gradient-text">Roadmap</span></h1>
+        <p class="ep-hero-sub">Follow a curated path from beginner to job-ready. Each step builds on the previous.</p>
+    </div>
+</div>
+
+<section class="ep-section">
+    <div class="container">
+        <div class="row g-5">
+            @foreach (var (path, pi) in paths.Select((p, i) => (p, i)))
+            {
+                <div class="col-12 col-lg-6">
+                    <div class="ep-roadmap-card" style="--path-color:@path.Color">
+                        <div class="rm-header">
+                            <div class="rm-icon"><i class="@path.Icon"></i></div>
+                            <div>
+                                <h4>@path.Title</h4>
+                                <p>@path.Description</p>
+                            </div>
+                            <span class="rm-diff diff-@path.Difficulty.ToLower()">@path.Difficulty</span>
+                        </div>
+                        <div class="rm-steps">
+                            @foreach (var (step, si) in path.Steps.Select((s, i) => (s, i)))
+                            {
+                                <div class="rm-step">
+                                    <div class="rm-step-num">@(si + 1)</div>
+                                    <div class="rm-step-line @(si == path.Steps.Count - 1 ? "last" : "")"></div>
+                                    <div class="rm-step-content">
+                                        <span class="rm-step-title">@step</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="rm-meta">
+                            <span><i class="fa fa-layer-group me-1"></i>@path.Modules modules</span>
+                            <span><i class="fa fa-clock me-1"></i>~@path.Hours hours</span>
+                        </div>
+                        <a href="/tutorials" class="btn ep-btn-primary w-100 mt-3">
+                            Start This Path <i class="fa fa-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Full timeline -->
+        <div class="ep-timeline mt-5">
+            <h3 class="text-center ep-section-title mb-5">
+                Complete Developer <span class="ep-gradient-text">Timeline</span>
+            </h3>
+            <div class="timeline-track">
+                @foreach (var (node, i) in timelineNodes.Select((n, i) => (n, i)))
+                {
+                    <div class="timeline-node @(i % 2 == 0 ? "node-left" : "node-right")">
+                        <div class="tn-content">
+                            <span class="tn-phase">Phase @(i+1)</span>
+                            <h5>@node.Title</h5>
+                            <p>@node.Desc</p>
+                            <div class="tn-tags">
+                                @foreach (var tag in node.Tags)
+                                {
+                                    <span class="tn-tag">@tag</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="tn-dot" style="background:@node.Color"></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private List<Epistemic.Models.LearningPath> paths = new();
+
+    protected override void OnInitialized() => paths = TutSvc.GetPaths();
+
+    private record TimelineNode(string Title, string Desc, List<string> Tags, string Color);
+    private List<TimelineNode> timelineNodes = new()
+    {
+        new("Foundations","Learn the basics of programming and logic.",new(){"Variables","Loops","Functions","OOP"},"#4f8ef7"),
+        new("Core Language","Pick Java, C#, or Python and go deep.",new(){"OOP","Generics","Collections","Error Handling"},"#a78bfa"),
+        new("Web Development","Build real web applications.",new(){"HTML/CSS","ASP.NET","Blazor","REST APIs"},"#22c55e"),
+        new("Data Structures","Master the fundamentals of CS.",new(){"Arrays","Trees","Graphs","DP"},"#f59e0b"),
+        new("Databases","Work with SQL and NoSQL databases.",new(){"SQL","Entity Framework","MongoDB","Redis"},"#ef4444"),
+        new("DevOps & Cloud","Deploy and scale your applications.",new(){"Docker","CI/CD","Azure","GitHub Actions"},"#00e5b4"),
+        new("Advanced Topics","Specialize in a domain.",new(){"Microservices","ML/AI","Security","Performance"},"#ec4899"),
+    };
+}

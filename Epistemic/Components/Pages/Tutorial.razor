@@ -1,0 +1,524 @@
+@page "/tutorial/{CategoryId}"
+@page "/tutorial/{CategoryId}/{TopicId}"
+@inject Epistemic.Services.TutorialService TutSvc
+@inject Epistemic.Services.ProgressService ProgressSvc
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>@(currentTopic?.Title ?? currentCat?.Name ?? "Tutorial") – Epistemic</PageTitle>
+
+@if (currentCat == null)
+{
+    <div class="ep-page-hero">
+        <div class="container py-5 text-center">
+            <h2>Category not found</h2>
+            <a href="/tutorials" class="btn ep-btn-primary mt-3">Back to Tutorials</a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Category Hero -->
+    <div class="ep-page-hero">
+        <div class="hero-grid"></div>
+        <div class="container py-4">
+            <nav aria-label="breadcrumb" class="ep-breadcrumb">
+                <a href="/">Home</a> <span>/</span>
+                <a href="/tutorials">Tutorials</a> <span>/</span>
+                <a href="/tutorial/@CategoryId">@currentCat.Name</a>
+                @if (currentTopic != null)
+                {
+                    <span>/</span><span>@currentTopic.Title</span>
+                }
+            </nav>
+            <div class="d-flex align-items-center gap-3 mt-3 flex-wrap">
+                <div class="cat-hero-icon"><i class="@currentCat.Icon"></i></div>
+                <div class="flex-fill">
+                    <h1 class="ep-hero-title" style="font-size:clamp(1.5rem,3vw,2.2rem)">
+                        @(currentTopic?.Title ?? currentCat.Name)
+                    </h1>
+                    @if (currentTopic != null)
+                    {
+                        <div class="art-meta-row">
+                            <span><i class="fa fa-clock"></i> @currentTopic.ReadMinutes min read</span>
+                            <span><i class="fa fa-star text-warning"></i> @currentTopic.Rating</span>
+                            <span><i class="fa fa-eye"></i> @currentTopic.Views.ToString("N0") views</span>
+                            <span class="diff-badge diff-@currentTopic.Difficulty.ToLower()">@currentTopic.Difficulty</span>
+                            @if (ProgressSvc.IsComplete($"{CategoryId}/{TopicId}"))
+                            {
+                                <span class="diff-badge" style="background:#ecfdf5;color:#059669;border:1px solid #a7f3d0">
+                                    <i class="fa fa-check me-1"></i>Completed
+                                </span>
+                            }
+                        </div>
+                    }
+                </div>
+                <!-- Live progress pill in hero -->
+                @if (currentCat.Topics.Count > 0)
+                {
+                    var pct = ProgressSvc.GetCategoryProgress(CategoryId, currentCat.Topics.Count);
+                    var done = ProgressSvc.GetCompletedCount(CategoryId);
+                    <div class="hero-progress-pill">
+                        <div class="hpp-label">
+                            <span>@done / @currentCat.Topics.Count topics</span>
+                            <span class="hpp-pct">@pct%</span>
+                        </div>
+                        <div class="hpp-bar">
+                            <div class="hpp-fill" style="width:@pct%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="ep-section pt-0">
+        <div class="container">
+            <div class="row g-4 align-items-start">
+
+                <!-- ── LEFT SIDEBAR ── -->
+                <div class="col-lg-3 d-none d-lg-block">
+                    <div class="ep-sidebar sticky-sidebar">
+                        <div class="sidebar-header">
+                            <i class="@currentCat.Icon me-2"></i>@currentCat.Name
+                        </div>
+                        <ul class="sidebar-menu">
+                            @foreach (var tp in currentCat.Topics)
+                            {
+                                var isActive  = tp.Id == TopicId;
+                                var isDone    = ProgressSvc.IsComplete($"{CategoryId}/{tp.Id}");
+                                var liClass   = isActive ? "active" : "";
+                                var diffShort = tp.Difficulty.Length >= 3 ? tp.Difficulty.Substring(0, 3) : tp.Difficulty;
+                                <li class="@liClass">
+                                    <a href="/tutorial/@CategoryId/@tp.Id">
+                                        @if (isDone)
+                                        {
+                                            <i class="fa fa-check-circle me-2" style="color:var(--ep-green)"></i>
+                                        }
+                                        else if (isActive)
+                                        {
+                                            <i class="fa fa-play-circle me-2" style="color:var(--ep-violet)"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="fa fa-circle me-2" style="color:var(--ep-border2);font-size:0.55rem;margin-top:3px"></i>
+                                        }
+                                        @tp.Title
+                                        <span class="sb-badge diff-@tp.Difficulty.ToLower()">@diffShort</span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                        <!-- Live progress bar in sidebar -->
+                        <div class="sidebar-footer">
+                            <div class="sb-progress-label">
+                                <span>@ProgressSvc.GetCompletedCount(CategoryId) / @currentCat.Topics.Count done</span>
+                                <span>@ProgressSvc.GetCategoryProgress(CategoryId, currentCat.Topics.Count)%</span>
+                            </div>
+                            <div class="sb-progress-bar">
+                                <div class="sb-progress-fill"
+                                     style="width:@(ProgressSvc.GetCategoryProgress(CategoryId, currentCat.Topics.Count))%;
+                                            transition:width 0.6s cubic-bezier(0.4,0,0.2,1)">
+                                </div>
+                            </div>
+                            <div class="mt-2 text-center">
+                                <a href="/quiz/@CategoryId" class="btn ep-btn-primary w-100 btn-sm">
+                                    <i class="fa fa-question-circle me-1"></i>
+                                    Take @currentCat.Name Quiz
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── ARTICLE BODY ── -->
+                <div class="col-lg-6">
+                    @if (currentTopic == null)
+                    {
+                        <!-- Category overview page -->
+                        <div class="ep-article">
+                            <h2 class="art-title">@currentCat.Name – Complete Tutorial</h2>
+                            <p class="art-body">
+                                Welcome to the <strong>@currentCat.Name</strong> tutorial.
+                                This comprehensive guide covers <strong>@currentCat.Topics.Count topics</strong>
+                                from beginner to advanced — estimated at <strong>~@currentCat.HourEstimate hours</strong>.
+                            </p>
+
+                            <!-- Category image banner -->
+                            <div class="cat-image-banner @CategoryId-banner mb-4">
+                                <div class="cib-icon"><i class="@currentCat.Icon"></i></div>
+                                <div class="cib-text">
+                                    <h3>@currentCat.Name</h3>
+                                    <p>@currentCat.Description</p>
+                                    <div class="d-flex gap-2 mt-2 flex-wrap">
+                                        <span class="cib-tag"><i class="fa fa-book me-1"></i>@currentCat.TopicCount Topics</span>
+                                        <span class="cib-tag"><i class="fa fa-clock me-1"></i>~@currentCat.HourEstimate Hours</span>
+                                        <span class="cib-tag diff-badge diff-@currentCat.Difficulty.ToLower()">@currentCat.Difficulty</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="art-note info">
+                                <i class="fa fa-info-circle me-2"></i>
+                                Select any topic from the sidebar or start from the first topic below.
+                                Your progress is automatically saved.
+                            </div>
+
+                            <h3 class="art-h3">All Topics in This Course</h3>
+                            <div class="topics-overview mt-3">
+                                @{int idx = 0;}
+                                @foreach (var tp in currentCat.Topics)
+                                {
+                                    idx++;
+                                    var isDone = ProgressSvc.IsComplete($"{CategoryId}/{tp.Id}");
+                                    var num = idx;
+                                    <a href="/tutorial/@CategoryId/@tp.Id" class="topic-overview-item">
+                                        <div class="toi-num @(isDone ? "toi-done" : "")">
+                                            @if (isDone) { <i class="fa fa-check"></i> } else { <span>@num</span> }
+                                        </div>
+                                        <div class="toi-info">
+                                            <span class="toi-title">@tp.Title</span>
+                                            <span class="toi-meta">
+                                                <i class="fa fa-clock me-1"></i>@tp.ReadMinutes min ·
+                                                <i class="fa fa-star me-1"></i>@tp.Rating ·
+                                                @tp.Difficulty
+                                            </span>
+                                        </div>
+                                        <span class="diff-badge diff-@tp.Difficulty.ToLower()">@tp.Difficulty</span>
+                                        <i class="fa fa-arrow-right ms-2" style="color:var(--ep-lavender-d)"></i>
+                                    </a>
+                                }
+                            </div>
+
+                            <div class="d-flex gap-3 mt-4 flex-wrap">
+                                <a href="/tutorial/@CategoryId/@(currentCat.Topics.FirstOrDefault()?.Id)"
+                                   class="btn ep-btn-primary ep-btn-lg">
+                                    <i class="fa fa-play me-2"></i>Start Learning
+                                </a>
+                                <a href="/quiz/@CategoryId" class="btn ep-btn-outline ep-btn-lg">
+                                    <i class="fa fa-question-circle me-2"></i>Take Quiz
+                                </a>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <!-- Full article content -->
+                        <div class="ep-article animate-fadein">
+
+                            <!-- Topic image illustration -->
+                            <div class="topic-image-wrap mb-4">
+                                <div class="topic-illustration @CategoryId-illustration">
+                                    <div class="ti-left">
+                                        <div class="ti-badge">@currentCat.Name</div>
+                                        <h2 class="ti-title">@currentTopic.Title</h2>
+                                        <div class="ti-chips">
+                                            <span class="ti-chip"><i class="fa fa-clock me-1"></i>@currentTopic.ReadMinutes min</span>
+                                            <span class="ti-chip"><i class="fa fa-star me-1"></i>@currentTopic.Rating</span>
+                                            <span class="ti-chip diff-badge diff-@currentTopic.Difficulty.ToLower()">@currentTopic.Difficulty</span>
+                                        </div>
+                                    </div>
+                                    <div class="ti-right">
+                                        <div class="ti-icon-big"><i class="@currentCat.Icon"></i></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Render content sections -->
+                            @foreach (var item in currentTopic.Sections)
+                            {
+                                var sType    = item.Type;
+                                var sContent = item.Content;
+                                var sNote    = item.NoteType ?? "info";
+                                var sHeaders = item.TableHeaders;
+                                var sRows    = item.TableRows;
+
+                                @if (sType == "heading")
+                                {
+                                    <h3 class="art-h3">@sContent</h3>
+                                }
+                                else if (sType == "paragraph")
+                                {
+                                    <p class="art-body">@((MarkupString)sContent.Replace("\n", "<br/>"))</p>
+                                }
+                                else if (sType == "note")
+                                {
+                                    var noteIcon = sNote == "success" ? "fa-check-circle"
+                                                 : sNote == "warning" ? "fa-exclamation-triangle"
+                                                 : "fa-info-circle";
+                                    <div class="art-note @sNote">
+                                        <i class="fa @noteIcon me-2"></i>@sContent
+                                    </div>
+                                }
+                                else if (sType == "table" && sHeaders != null && sRows != null)
+                                {
+                                    <div class="ep-table-wrap">
+                                        <table class="ep-table table">
+                                            <thead>
+                                                <tr>
+                                                    @foreach (var hdr in sHeaders[0])
+                                                    {
+                                                        <th>@hdr</th>
+                                                    }
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var row in sRows)
+                                                {
+                                                    <tr>
+                                                        @foreach (var cell in row)
+                                                        {
+                                                            <td><code>@cell</code></td>
+                                                        }
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                                else if (sType == "image")
+                                {
+                                    <div class="art-image-block">
+                                        <div class="aib-visual @(sNote)-visual">
+                                            <i class="fa @(sContent) aib-icon"></i>
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(sHeaders?[0]?[0]))
+                                        {
+                                            <p class="aib-caption">@sHeaders[0][0]</p>
+                                        }
+                                    </div>
+                                }
+                                else if (sType == "diagram")
+                                {
+                                    <div class="art-diagram">
+                                        @foreach (var row in (sRows ?? new()))
+                                        {
+                                            @if (row.Count == 1 && row[0] == "→")
+                                            {
+                                                <div class="diag-arrow-down"><i class="fa fa-arrow-down"></i></div>
+                                            }
+                                            else
+                                            {
+                                                <div class="diag-row">
+                                                    @foreach (var cell in row)
+                                                    {
+                                                        @if (cell == "→" || cell == "↓")
+                                                        {
+                                                            <div class="diag-arrow-right">@cell</div>
+                                                        }
+                                                        else
+                                                        {
+                                                            var isHighlight = cell.StartsWith("*");
+                                                            var label = isHighlight ? cell.TrimStart('*') : cell;
+                                                            <div class="diag-box @(isHighlight ? "diag-highlight" : "")">@label</div>
+                                                        }
+                                                    }
+                                                </div>
+                                            }
+                                        }
+                                    </div>
+                                }
+                            }
+
+                            <!-- Code Examples -->
+                            @foreach (var ex in currentTopic.Examples)
+                            {
+                                <div class="ep-code-block mt-4">
+                                    <div class="ecb-bar">
+                                        <span><i class="fa fa-code me-2"></i>@ex.Title</span>
+                                        <div class="d-flex gap-2 align-items-center">
+                                            <span class="ecb-lang">@ex.Language</span>
+                                            <button class="ecb-copy-btn" onclick="copyCode(this)">
+                                                <i class="fa fa-copy"></i> Copy
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <pre class="ep-code-pre">@ex.Code</pre>
+                                    @if (ex.Output != null)
+                                    {
+                                        <div class="ep-output">
+                                            <div class="ep-output-bar">
+                                                <i class="fa fa-terminal me-2"></i>Output
+                                            </div>
+                                            <pre class="ep-output-pre">@ex.Output</pre>
+                                        </div>
+                                    }
+                                    @if (ex.Explanation != null)
+                                    {
+                                        <div class="art-note success"
+                                             style="border-radius:0 0 8px 8px;border-top:none;margin-top:0">
+                                            <i class="fa fa-lightbulb me-2"></i>@ex.Explanation
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            <!-- Mark Complete action -->
+                            <div class="art-actions mt-5">
+                                @if (!ProgressSvc.IsComplete($"{CategoryId}/{TopicId}"))
+                                {
+                                    <button class="btn ep-btn-success ep-btn-lg" @onclick="MarkComplete">
+                                        <i class="fa fa-check-circle me-2"></i>Mark as Complete (+10 pts)
+                                    </button>
+                                }
+                                else
+                                {
+                                    <div class="art-complete-badge">
+                                        <i class="fa fa-check-circle me-2"></i>
+                                        Completed! You earned 10 points.
+                                    </div>
+                                    <button class="btn ep-btn-outline btn-sm" @onclick="UnmarkComplete">
+                                        <i class="fa fa-undo me-1"></i>Unmark
+                                    </button>
+                                }
+                            </div>
+
+                            <!-- Prev / Next navigation -->
+                            <div class="art-nav mt-4">
+                                @if (currentTopic.PrevTopicId != null)
+                                {
+                                    <a href="/tutorial/@CategoryId/@currentTopic.PrevTopicId"
+                                       class="btn ep-btn-outline">
+                                        <i class="fa fa-arrow-left me-2"></i>Previous
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span></span>
+                                }
+                                @if (currentTopic.NextTopicId != null)
+                                {
+                                    <a href="/tutorial/@CategoryId/@currentTopic.NextTopicId"
+                                       class="btn ep-btn-primary">
+                                        Next Topic <i class="fa fa-arrow-right ms-2"></i>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a href="/quiz/@CategoryId" class="btn ep-btn-primary">
+                                        <i class="fa fa-question-circle me-2"></i>Take the Quiz
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- ── RIGHT RAIL ── -->
+                <div class="col-lg-3 d-none d-lg-block">
+                    <div class="ep-right-rail">
+
+                        <!-- Live progress card -->
+                        <div class="rr-card rr-progress-card">
+                            <h6><i class="fa fa-chart-line me-2"></i>Your Progress</h6>
+                            <div class="rr-big-pct">
+                                @ProgressSvc.GetCategoryProgress(CategoryId, currentCat.Topics.Count)<span>%</span>
+                            </div>
+                            <div class="rr-progress-bar">
+                                <div style="width:@(ProgressSvc.GetCategoryProgress(CategoryId, currentCat.Topics.Count))%;transition:width 0.6s cubic-bezier(0.4,0,0.2,1)"></div>
+                            </div>
+                            <div class="rr-progress-stats">
+                                <span><i class="fa fa-check-circle me-1" style="color:var(--ep-green)"></i>
+                                    @ProgressSvc.GetCompletedCount(CategoryId) completed
+                                </span>
+                                <span><i class="fa fa-star me-1" style="color:var(--ep-yellow)"></i>
+                                    @ProgressSvc.GetProgress().TotalPoints pts
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Quiz CTA -->
+                        <div class="rr-card rr-practice mt-3">
+                            <h6><i class="fa fa-question-circle me-2"></i>Test Yourself</h6>
+                            <p>Ready to check your @currentCat.Name knowledge?</p>
+                            <a href="/quiz/@CategoryId" class="btn ep-btn-primary w-100 btn-sm">
+                                <i class="fa fa-play me-2"></i>Start @currentCat.Name Quiz
+                            </a>
+                            <a href="/quiz" class="btn ep-btn-outline w-100 btn-sm mt-2">
+                                All Topics Quiz
+                            </a>
+                        </div>
+
+                        <!-- Related categories -->
+                        <div class="rr-card mt-3">
+                            <h6><i class="fa fa-compass me-2"></i>Explore More</h6>
+                            <ul class="rr-links">
+                                @foreach (var cat in relatedCats)
+                                {
+                                    <li>
+                                        <a href="/tutorial/@cat.Id">
+                                            <i class="@cat.Icon me-2"></i>@cat.Name
+                                            <span class="ms-auto" style="font-size:0.7rem;color:var(--ep-text-pale)">
+                                                @cat.TopicCount topics
+                                            </span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+
+                        <!-- Cheat sheet -->
+                        <div class="rr-card mt-3">
+                            <h6><i class="fa fa-bolt me-2"></i>Quick Reference</h6>
+                            <p>Download the @currentCat.Name cheat sheet PDF</p>
+                            <a href="/cheatsheet" class="btn ep-btn-outline w-100 btn-sm">
+                                <i class="fa fa-download me-1"></i>Cheat Sheet
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string CategoryId { get; set; } = "";
+    [Parameter] public string? TopicId   { get; set; }
+
+    private Epistemic.Models.TutorialCategory? currentCat;
+    private Epistemic.Models.TutorialTopic?    currentTopic;
+    private List<Epistemic.Models.TutorialCategory> relatedCats = new();
+
+    protected override void OnInitialized()
+    {
+        // Subscribe to progress changes so UI re-renders automatically
+        ProgressSvc.OnProgressChanged += OnProgressUpdated;
+    }
+
+    protected override void OnParametersSet()
+    {
+        currentCat   = TutSvc.GetCategory(CategoryId);
+        currentTopic = TopicId != null ? TutSvc.GetTopic(CategoryId, TopicId) : null;
+        relatedCats  = TutSvc.GetAllCategories()
+                             .Where(c => c.Id != CategoryId)
+                             .Take(4).ToList();
+    }
+
+    private void OnProgressUpdated()
+    {
+        // Called by ProgressService.OnProgressChanged event
+        // InvokeAsync ensures we're on the Blazor sync context (needed for server-side)
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void MarkComplete()
+    {
+        if (TopicId != null)
+            ProgressSvc.MarkComplete($"{CategoryId}/{TopicId}");
+        // StateHasChanged is called automatically via OnProgressUpdated event
+    }
+
+    private void UnmarkComplete()
+    {
+        if (TopicId != null)
+            ProgressSvc.UnmarkComplete($"{CategoryId}/{TopicId}");
+    }
+
+    public void Dispose()
+    {
+        // Unsubscribe to prevent memory leaks
+        ProgressSvc.OnProgressChanged -= OnProgressUpdated;
+    }
+}

@@ -1,0 +1,7 @@
+C:\Users\priya\Downloads\Epistemic-Blazor-Project (3)\Epistemic\obj\Debug\net8.0\Epistemic.csproj.AssemblyReference.cache
+C:\Users\priya\Downloads\Epistemic-Blazor-Project (3)\Epistemic\obj\Debug\net8.0\rpswa.dswa.cache.json
+C:\Users\priya\Downloads\Epistemic-Blazor-Project (3)\Epistemic\obj\Debug\net8.0\Epistemic.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\priya\Downloads\Epistemic-Blazor-Project (3)\Epistemic\obj\Debug\net8.0\Epistemic.AssemblyInfoInputs.cache
+C:\Users\priya\Downloads\Epistemic-Blazor-Project (3)\Epistemic\obj\Debug\net8.0\Epistemic.AssemblyInfo.cs
+C:\Users\priya\Downloads\Epistemic-Blazor-Project (3)\Epistemic\obj\Debug\net8.0\Epistemic.csproj.CoreCompileInputs.cache
+C:\Users\priya\Downloads\Epistemic-Blazor-Project (3)\Epistemic\obj\Debug\net8.0\Epistemic.MvcApplicationPartsAssemblyInfo.cache

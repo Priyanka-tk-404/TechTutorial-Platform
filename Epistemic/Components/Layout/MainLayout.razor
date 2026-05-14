@@ -1,0 +1,184 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Nav
+@inject Epistemic.Services.SearchService SearchSvc
+
+<div class="ep-app">
+
+    <!-- ═══════════════ NAVBAR ═══════════════ -->
+    <nav class="ep-navbar navbar navbar-expand-lg sticky-top">
+        <div class="container-fluid px-4">
+
+            <!-- Brand -->
+            <a class="ep-brand navbar-brand" href="/">
+                <span class="brand-sigma">∑</span>
+                <span class="brand-name">Epistemic</span>
+            </a>
+
+            <!-- Mobile toggle -->
+            <button class="navbar-toggler ep-toggler" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <i class="fa fa-bars"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <!-- Nav Links -->
+                <ul class="navbar-nav me-auto ms-3 gap-1">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link ep-nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                            <i class="fa fa-book me-1"></i>Tutorials
+                        </a>
+                        <ul class="dropdown-menu ep-dropdown">
+                            <li><a class="dropdown-item" href="/tutorial/java"><i class="fab fa-java me-2" style="color:#f59e0b"></i>Java</a></li>
+                            <li><a class="dropdown-item" href="/tutorial/python"><i class="fab fa-python me-2" style="color:#3b82f6"></i>Python</a></li>
+                            <li><a class="dropdown-item" href="/tutorial/csharp"><i class="fa fa-hashtag me-2" style="color:#a78bfa"></i>C# / .NET</a></li>
+                            <li><a class="dropdown-item" href="/tutorial/blazor"><i class="fa fa-fire me-2" style="color:#4f8ef7"></i>Blazor</a></li>
+                            <li><a class="dropdown-item" href="/tutorial/aspnet"><i class="fa fa-server me-2" style="color:#22c55e"></i>ASP.NET Core</a></li>
+                            <li><a class="dropdown-item" href="/tutorial/dsa"><i class="fa fa-project-diagram me-2" style="color:#00e5b4"></i>DSA</a></li>
+                            <li><hr class="dropdown-divider" style="border-color:var(--ep-border)"/></li>
+                            <li><a class="dropdown-item" href="/tutorials"><i class="fa fa-th me-2"></i>All Tutorials</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link ep-nav-link @ActiveClass("/dsa")" href="/tutorial/dsa">
+                            <i class="fa fa-code-branch me-1"></i>DSA
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link ep-nav-link @ActiveClass("/roadmap")" href="/roadmap">
+                            <i class="fa fa-road me-1"></i>Roadmap
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link ep-nav-link @ActiveClass("/quiz")" href="/quiz">
+                            <i class="fa fa-question-circle me-1"></i>Practice
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link ep-nav-link @ActiveClass("/cheatsheet")" href="/cheatsheet">
+                            <i class="fa fa-bolt me-1"></i>Cheat Sheets
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- Search + Auth -->
+                <div class="d-flex align-items-center gap-2">
+                    <div class="ep-search-wrap position-relative">
+                        <input type="text" class="ep-search" placeholder="Search topics…"
+                               @bind="searchQuery" @bind:event="oninput"
+                               @onfocus="ShowSearch" @onblur="HideSearch" />
+                        <i class="fa fa-search ep-search-icon"></i>
+                        @if (showResults && searchResults.Count > 0)
+                        {
+                            <div class="ep-search-results">
+                                @foreach (var r in searchResults)
+                                {
+                                    <a class="sr-item" href="@GetSearchUrl(r)">
+                                        <i class="fa @(r.Type=="category" ? "fa-folder" : "fa-file-alt") me-2"></i>
+                                        <span>@r.Title</span>
+                                        <small>@r.Snippet</small>
+                                    </a>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <a href="/login" class="btn ep-btn-outline btn-sm d-none d-lg-inline-flex">
+                        <i class="fa fa-sign-in-alt me-1"></i>Login
+                    </a>
+                    <a href="/signup" class="btn ep-btn-primary btn-sm ep-pulse-ring">
+                        <i class="fa fa-rocket me-1"></i>Sign Up Free
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ═══════════════ PAGE CONTENT ═══════════════ -->
+    <main class="ep-main">
+        @Body
+    </main>
+
+    <!-- ═══════════════ FOOTER ═══════════════ -->
+    <footer class="ep-footer">
+        <div class="container">
+            <div class="row g-4 py-5">
+                <div class="col-lg-4">
+                    <div class="ep-brand mb-3">
+                        <span class="brand-sigma">∑</span>
+                        <span class="brand-name">Epistemic</span>
+                    </div>
+                    <p class="footer-desc">A free, structured learning platform for Java, Python, C#, Blazor, ASP.NET, DSA and more. Learn at your own pace.</p>
+                    <div class="footer-socials mt-3">
+                        <a href="#"><i class="fab fa-github"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                        <a href="#"><i class="fab fa-youtube"></i></a>
+                        <a href="#"><i class="fab fa-discord"></i></a>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6 class="footer-head">Languages</h6>
+                    <ul class="footer-links">
+                        <li><a href="/tutorial/java">Java</a></li>
+                        <li><a href="/tutorial/python">Python</a></li>
+                        <li><a href="/tutorial/csharp">C# / .NET</a></li>
+                        <li><a href="/tutorial/dsa">DSA</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6 class="footer-head">Frameworks</h6>
+                    <ul class="footer-links">
+                        <li><a href="/tutorial/blazor">Blazor</a></li>
+                        <li><a href="/tutorial/aspnet">ASP.NET Core</a></li>
+                        <li><a href="#">Spring Boot</a></li>
+                        <li><a href="#">Django</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6 class="footer-head">Learn</h6>
+                    <ul class="footer-links">
+                        <li><a href="/roadmap">Roadmaps</a></li>
+                        <li><a href="/quiz">Practice</a></li>
+                        <li><a href="/cheatsheet">Cheat Sheets</a></li>
+                        <li><a href="/tutorials">All Topics</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6 class="footer-head">Company</h6>
+                    <ul class="footer-links">
+                        <li><a href="/about">About</a></li>
+                        <li><a href="#">Blog</a></li>
+                        <li><a href="#">Contribute</a></li>
+                        <li><a href="#">Privacy</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>© 2025 Epistemic. Built with ❤️ using Blazor Server + Bootstrap 5</span>
+                <span class="d-none d-md-inline">Made for developers, by developers.</span>
+            </div>
+        </div>
+    </footer>
+
+</div>
+
+@code {
+    private string searchQuery = "";
+    private bool showResults = false;
+    private List<Epistemic.Models.SearchResult> searchResults = new();
+
+    private string ActiveClass(string path) =>
+        Nav.Uri.Contains(path) ? "active" : "";
+
+    private void ShowSearch() => showResults = true;
+    private void HideSearch() => Task.Delay(200).ContinueWith(_ => { showResults = false; InvokeAsync(StateHasChanged); });
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        searchQuery = e.Value?.ToString() ?? "";
+        searchResults = SearchSvc.Search(searchQuery);
+        showResults = true;
+    }
+
+    private string GetSearchUrl(Epistemic.Models.SearchResult r) =>
+        r.Type == "category" ? $"/tutorial/{r.CategoryId}" : $"/tutorial/{r.CategoryId}/{r.TopicId}";
+}

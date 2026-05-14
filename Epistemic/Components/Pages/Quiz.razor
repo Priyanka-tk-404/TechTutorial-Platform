@@ -1,0 +1,560 @@
+@page "/quiz"
+@page "/quiz/{CategoryFilter}"
+@inject Epistemic.Services.QuizService QuizSvc
+@inject Epistemic.Services.ProgressService ProgressSvc
+
+<PageTitle>
+    @(string.IsNullOrEmpty(CategoryFilter)
+        ? "Practice Quiz – Epistemic"
+        : $"{GetCategoryName(CategoryFilter)} Quiz – Epistemic")
+</PageTitle>
+
+<!-- HERO -->
+<div class="ep-page-hero">
+    <div class="hero-grid"></div>
+    <div class="hero-glow-1"></div>
+    <div class="container py-5">
+        <div class="ep-badge mb-3">
+            <span class="badge-pulse green"></span>
+            @(string.IsNullOrEmpty(CategoryFilter) ? "Practice Zone" : $"{GetCategoryName(CategoryFilter)} Quiz")
+        </div>
+        <h1 class="ep-hero-title">
+            @if (!string.IsNullOrEmpty(CategoryFilter))
+            {
+                <text>Test Your <span class="ep-gradient-text">@GetCategoryName(CategoryFilter)</span> Knowledge</text>
+            }
+            else
+            {
+                <text>Test Your <span class="ep-gradient-text">Knowledge</span></text>
+            }
+        </h1>
+        <p class="ep-hero-sub">
+            @if (!string.IsNullOrEmpty(CategoryFilter))
+            {
+                <text>@QuizSvc.GetByCategory(CategoryFilter).Count questions on @GetCategoryName(CategoryFilter) — answer each, read the explanation, then move at your own pace.</text>
+            }
+            else
+            {
+                <text>Quick-fire quizzes across Java, Python, C#, Blazor, DSA and more. Answer, learn, and improve.</text>
+            }
+        </p>
+        @if (!string.IsNullOrEmpty(CategoryFilter))
+        {
+            <div class="mt-3">
+                <a href="/tutorial/@CategoryFilter" class="btn ep-btn-glass btn-sm">
+                    <i class="fa fa-arrow-left me-2"></i>Back to @GetCategoryName(CategoryFilter) Tutorial
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<section class="ep-section">
+    <div class="container">
+        <div class="row g-4">
+
+            <!-- ── MAIN PANEL ── -->
+            <div class="col-lg-8">
+
+                @if (!quizStarted)
+                {
+                    <!-- SETUP SCREEN -->
+                    <div class="ep-quiz-setup animate-fadein">
+                        <h3><i class="fa fa-cog me-2" style="color:var(--ep-violet)"></i>Configure Your Quiz</h3>
+                        <p style="color:var(--ep-text-muted);margin-top:6px;">Choose a topic and how many questions you want.</p>
+
+                        <div class="mt-4">
+                            <label class="quiz-label">Filter by Topic</label>
+                            <div class="filter-bar">
+                                @foreach (var cat in categories)
+                                {
+                                    <button class="filter-btn @(selectedCategory == cat.Id ? "active" : "")"
+                                            @onclick="() => selectedCategory = cat.Id">
+                                        @cat.Name
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="quiz-label">Number of Questions</label>
+                            <div class="q-count-wrap">
+                                @foreach (var n in new[]{5,10,15,20})
+                                {
+                                    <button class="q-count-btn @(questionCount == n ? "active" : "")"
+                                            @onclick="() => questionCount = n">@n</button>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Preview how many questions available -->
+                        <div class="quiz-setup-info mt-3">
+                            <i class="fa fa-info-circle me-2" style="color:var(--ep-violet)"></i>
+                            @{
+                                var pool = selectedCategory == "all"
+                                    ? QuizSvc.GetAll()
+                                    : QuizSvc.GetByCategory(selectedCategory);
+                            }
+                            <span>@pool.Count questions available for <strong>@GetCategoryName(selectedCategory)</strong></span>
+                        </div>
+
+                        <button class="btn ep-btn-primary ep-btn-lg mt-4" @onclick="StartQuiz"
+                                disabled="@(QuizSvc.GetByCategory(selectedCategory == "all" ? "all" : selectedCategory).Count == 0)">
+                            <i class="fa fa-play me-2"></i>Start Quiz
+                        </button>
+                    </div>
+                }
+                else if (quizFinished)
+                {
+                    <!-- RESULTS SCREEN -->
+                    <div class="ep-quiz-result animate-scale">
+                        <div class="result-emoji">
+                            @(result!.Percentage >= 90 ? "🏆" : result.Percentage >= 70 ? "🎉" : result.Percentage >= 50 ? "👍" : "💪")
+                        </div>
+                        <div class="result-grade">@result.Grade</div>
+                        <div class="result-score">@result.CorrectAnswers <span style="color:var(--ep-lavender-d);font-size:2rem">/ @result.TotalQuestions</span></div>
+                        <div class="result-pct">@result.Percentage.ToString("F0")% Correct</div>
+                        <p class="result-msg">@result.Message</p>
+
+                        <!-- Per-question breakdown -->
+                        <div class="result-breakdown mt-4">
+                            <h6 style="font-family:var(--font-display);font-weight:700;margin-bottom:12px;text-align:left">Answer Review</h6>
+                            @foreach (var (q, i) in activeQuestions.Select((q, i) => (q, i)))
+                            {
+                                var isRight = userAnswers.ContainsKey(i) && userAnswers[i] == q.CorrectIndex;
+                                var answered = userAnswers.ContainsKey(i);
+                                <div class="rb-item @(isRight ? "rb-correct" : "rb-wrong")">
+                                    <span class="rb-num">Q@(i+1)</span>
+                                    <div class="rb-body">
+                                        <span class="rb-q">@q.Question</span>
+                                        @if (answered && !isRight)
+                                        {
+                                            <span class="rb-correct-ans">
+                                                ✓ @q.Options[q.CorrectIndex]
+                                            </span>
+                                        }
+                                    </div>
+                                    <i class="fa @(isRight ? "fa-check-circle" : "fa-times-circle")"></i>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="d-flex gap-3 justify-content-center mt-5 flex-wrap">
+                            <button class="btn ep-btn-primary ep-btn-lg" @onclick="RestartQuiz">
+                                <i class="fa fa-redo me-2"></i>Try Again
+                            </button>
+                            <a href="/tutorials" class="btn ep-btn-outline ep-btn-lg">
+                                <i class="fa fa-book me-2"></i>Study More
+                            </a>
+                            @if (!string.IsNullOrEmpty(CategoryFilter))
+                            {
+                                <a href="/tutorial/@CategoryFilter" class="btn ep-btn-outline ep-btn-lg">
+                                    <i class="fa fa-arrow-left me-2"></i>Back to Tutorial
+                                </a>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <!-- ACTIVE QUIZ -->
+
+                    <!-- Progress bar -->
+                    <div class="quiz-progress-bar-wrap mb-4">
+                        <div class="quiz-progress-info">
+                            <span style="font-weight:700;color:var(--ep-violet)">Question @(currentIndex + 1) of @activeQuestions.Count</span>
+                            <span style="font-weight:700;color:var(--ep-green)">✓ @score correct</span>
+                        </div>
+                        <div class="quiz-progress-track">
+                            <div class="quiz-progress-fill"
+                                 style="width:@((double)(currentIndex + 1) / activeQuestions.Count * 100)%"></div>
+                        </div>
+                        <!-- Step dots -->
+                        <div class="quiz-step-dots mt-2">
+                            @for (int d = 0; d < activeQuestions.Count; d++)
+                            {
+                                var di = d;
+                                var dotClass = di < currentIndex
+                                    ? (userAnswers.ContainsKey(di) && userAnswers[di] == activeQuestions[di].CorrectIndex ? "dot-correct" : "dot-wrong")
+                                    : di == currentIndex ? "dot-current" : "dot-pending";
+                                <span class="quiz-dot @dotClass" title="Q@(di+1)"
+                                      @onclick="() => NavigateToQuestion(di)"></span>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Question card -->
+                    @if (currentIndex < activeQuestions.Count)
+                    {
+                        var q = activeQuestions[currentIndex];
+                        var isAnswered = userAnswers.ContainsKey(currentIndex);
+
+                        <div class="ep-quiz-card animate-fadein" key="@currentIndex">
+                            <div class="qc-header">
+                                <span class="qc-category">
+                                    <i class="fa fa-tag me-1"></i>@q.Category
+                                </span>
+                                <span class="qc-diff diff-@q.Difficulty.ToLower()">@q.Difficulty</span>
+                                <span class="ms-auto" style="font-size:0.72rem;color:var(--ep-text-pale);font-family:var(--font-mono)">
+                                    @(currentIndex + 1) / @activeQuestions.Count
+                                </span>
+                            </div>
+
+                            <p class="qc-question">@q.Question</p>
+
+                            <div class="qc-options">
+                                @for (int i = 0; i < q.Options.Count; i++)
+                                {
+                                    var optIndex = i;
+                                    var isSelected = isAnswered && userAnswers[currentIndex] == optIndex;
+                                    var isCorrect  = optIndex == q.CorrectIndex;
+                                    var optClass   = "";
+                                    if (isAnswered)
+                                    {
+                                        if (isCorrect) optClass = "opt-correct";
+                                        else if (isSelected) optClass = "opt-wrong";
+                                        else optClass = "opt-disabled";
+                                    }
+                                    <button class="qc-opt @optClass"
+                                            disabled="@isAnswered"
+                                            @onclick="() => SelectAnswer(optIndex)">
+                                        <span class="opt-letter">@((char)('A' + optIndex))</span>
+                                        <span class="opt-text">@q.Options[optIndex]</span>
+                                        @if (isAnswered && isCorrect)
+                                        {
+                                            <i class="fa fa-check-circle ms-auto opt-icon-correct"></i>
+                                        }
+                                        else if (isAnswered && isSelected && !isCorrect)
+                                        {
+                                            <i class="fa fa-times-circle ms-auto opt-icon-wrong"></i>
+                                        }
+                                    </button>
+                                }
+                            </div>
+
+                            <!-- Explanation (shown after answering) -->
+                            @if (isAnswered)
+                            {
+                                var correct = userAnswers[currentIndex] == q.CorrectIndex;
+                                <div class="qc-explanation @(correct ? "qc-exp-correct" : "qc-exp-wrong") animate-fadein mt-3">
+                                    <div class="qc-exp-header">
+                                        <i class="fa @(correct ? "fa-check-circle" : "fa-info-circle") me-2"></i>
+                                        @(correct ? "Correct! " : $"Correct answer: {q.Options[q.CorrectIndex]}. ")
+                                    </div>
+                                    <p class="qc-exp-text">@q.Explanation</p>
+                                </div>
+                            }
+
+                            <!-- Navigation buttons — ALWAYS visible after answering -->
+                            <div class="quiz-nav-row mt-4">
+                                <button class="btn ep-btn-outline"
+                                        @onclick="PreviousQuestion"
+                                        disabled="@(currentIndex == 0)">
+                                    <i class="fa fa-arrow-left me-2"></i>Previous
+                                </button>
+
+                                <div class="quiz-nav-center">
+                                    @if (!isAnswered)
+                                    {
+                                        <span class="quiz-hint">
+                                            <i class="fa fa-hand-pointer me-1"></i>Select an answer
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="quiz-answered-badge">
+                                            <i class="fa fa-check me-1"></i>Answered
+                                        </span>
+                                    }
+                                </div>
+
+                                @if (currentIndex < activeQuestions.Count - 1)
+                                {
+                                    <button class="btn ep-btn-primary"
+                                            @onclick="NextQuestion"
+                                            disabled="@(!isAnswered)">
+                                        Next <i class="fa fa-arrow-right ms-2"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn ep-btn-success"
+                                            @onclick="FinishQuiz"
+                                            disabled="@(!isAnswered)">
+                                        <i class="fa fa-flag-checkered me-2"></i>Finish Quiz
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+
+            <!-- ── SCORE PANEL ── -->
+            <div class="col-lg-4">
+                <div class="quiz-score-panel sticky-sidebar">
+                    <div class="qsp-header">
+                        <i class="fa fa-chart-bar me-2"></i>Live Score
+                    </div>
+
+                    <div class="qsp-score">
+                        <span class="qsp-correct">@score</span>
+                        <span class="qsp-sep"> / </span>
+                        <span class="qsp-total">@(quizStarted ? activeQuestions.Count : 0)</span>
+                    </div>
+
+                    @if (quizStarted && !quizFinished)
+                    {
+                        <div class="qsp-track">
+                            <div class="qsp-fill"
+                                 style="width:@(activeQuestions.Count > 0 ? (double)score / activeQuestions.Count * 100 : 0)%">
+                            </div>
+                        </div>
+
+                        <!-- Question status grid -->
+                        <div class="qsp-grid mt-3">
+                            @foreach (var (qItem, idx) in activeQuestions.Select((q, i) => (q, i)))
+                            {
+                                var isAnsweredQ = userAnswers.ContainsKey(idx);
+                                var isCurrent   = idx == currentIndex;
+                                var isRight     = isAnsweredQ && userAnswers[idx] == qItem.CorrectIndex;
+                                var dotCls = isCurrent ? "qsp-dot qsp-dot-current"
+                                    : !isAnsweredQ ? "qsp-dot qsp-dot-pending"
+                                    : isRight      ? "qsp-dot qsp-dot-correct"
+                                    :                "qsp-dot qsp-dot-wrong";
+                                <button class="@dotCls" title="Question @(idx+1): @qItem.Category"
+                                        @onclick="() => NavigateToQuestion(idx)">
+                                    @(idx + 1)
+                                </button>
+                            }
+                        </div>
+
+                        <div class="qsp-legend mt-2">
+                            <span class="qsp-legend-item"><span class="qsp-dot qsp-dot-correct" style="display:inline-block;width:10px;height:10px"></span> Correct</span>
+                            <span class="qsp-legend-item"><span class="qsp-dot qsp-dot-wrong" style="display:inline-block;width:10px;height:10px"></span> Wrong</span>
+                            <span class="qsp-legend-item"><span class="qsp-dot qsp-dot-pending" style="display:inline-block;width:10px;height:10px"></span> Pending</span>
+                        </div>
+                    }
+
+                    <div class="qsp-stats mt-3">
+                        <div class="qsp-stat">
+                            <span>Total Points</span>
+                            <strong>@ProgressSvc.GetProgress().TotalPoints</strong>
+                        </div>
+                        <div class="qsp-stat">
+                            <span>Quizzes Taken</span>
+                            <strong>@ProgressSvc.GetProgress().QuizzesTaken</strong>
+                        </div>
+                        @if (quizStarted && !quizFinished)
+                        {
+                            <div class="qsp-stat">
+                                <span>Remaining</span>
+                                <strong>@(activeQuestions.Count - currentIndex - (userAnswers.ContainsKey(currentIndex) ? 1 : 0))</strong>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="qsp-links mt-3">
+                        <h6>Study Resources</h6>
+                        <a href="/tutorial/java"   class="qsp-link"><i class="fab fa-java me-2"></i>Java Tutorial</a>
+                        <a href="/tutorial/blazor" class="qsp-link"><i class="fa fa-fire me-2"></i>Blazor Guide</a>
+                        <a href="/tutorial/dsa"    class="qsp-link"><i class="fa fa-project-diagram me-2"></i>DSA Guide</a>
+                        <a href="/tutorial/python" class="qsp-link"><i class="fab fa-python me-2"></i>Python Guide</a>
+                        <a href="/cheatsheet"      class="qsp-link"><i class="fa fa-bolt me-2"></i>Cheat Sheets</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Extra CSS for quiz improvements -->
+<style>
+    .quiz-step-dots { display:flex; flex-wrap:wrap; gap:5px; }
+    .quiz-dot {
+        width:12px; height:12px; border-radius:50%; cursor:pointer;
+        transition:all 0.2s; border:none; padding:0;
+    }
+    .dot-pending { background:var(--ep-bg3); border:1.5px solid var(--ep-border2); }
+    .dot-current { background:var(--ep-violet); box-shadow:0 0 0 3px rgba(124,58,237,0.25); }
+    .dot-correct { background:var(--ep-green); }
+    .dot-wrong   { background:var(--ep-red); }
+
+    .quiz-nav-row {
+        display:flex; align-items:center; justify-content:space-between;
+        gap:12px; border-top:1.5px solid var(--ep-border); padding-top:18px;
+    }
+    .quiz-nav-center { flex:1; text-align:center; }
+    .quiz-hint { font-size:0.8rem; color:var(--ep-text-muted); font-family:var(--font-display); font-style:italic; }
+    .quiz-answered-badge {
+        display:inline-flex; align-items:center; gap:5px;
+        background:#ecfdf5; border:1.5px solid #a7f3d0; color:#059669;
+        padding:4px 12px; border-radius:20px; font-size:0.76rem;
+        font-family:var(--font-display); font-weight:700;
+    }
+
+    .qc-exp-header {
+        font-family:var(--font-display); font-weight:700; font-size:0.87rem; margin-bottom:6px;
+    }
+    .qc-exp-text { font-size:0.84rem; color:var(--ep-text-muted); margin:0; line-height:1.6; }
+    .qc-exp-correct {
+        background:#ecfdf5; border-left:4px solid var(--ep-green);
+        padding:14px 18px; border-radius:0 var(--radius-sm) var(--radius-sm) 0; color:#065f46;
+    }
+    .qc-exp-wrong {
+        background:var(--ep-lavender-xl); border-left:4px solid var(--ep-violet);
+        padding:14px 18px; border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+    }
+    .opt-text { flex:1; text-align:left; }
+    .opt-icon-correct { color:var(--ep-green); font-size:1rem; }
+    .opt-icon-wrong   { color:var(--ep-red);   font-size:1rem; }
+
+    .qsp-grid { display:flex; flex-wrap:wrap; gap:6px; padding:0 18px; }
+    .qsp-dot {
+        width:32px; height:32px; border-radius:8px; border:none;
+        font-family:var(--font-mono); font-size:0.68rem; font-weight:700;
+        cursor:pointer; transition:all 0.18s; display:flex; align-items:center; justify-content:center;
+    }
+    .qsp-dot-pending { background:var(--ep-bg3); color:var(--ep-text-muted); }
+    .qsp-dot-current { background:var(--ep-violet); color:#fff; box-shadow:0 4px 12px rgba(124,58,237,0.4); }
+    .qsp-dot-correct { background:#ecfdf5; color:#059669; border:1.5px solid #a7f3d0; }
+    .qsp-dot-wrong   { background:#fef2f2; color:#dc2626; border:1.5px solid #fecaca; }
+
+    .qsp-legend { display:flex; gap:12px; padding:0 18px; flex-wrap:wrap; }
+    .qsp-legend-item { font-size:0.72rem; color:var(--ep-text-muted); display:flex; align-items:center; gap:5px; }
+
+    .quiz-setup-info {
+        background:var(--ep-lavender-xl); border:1.5px solid var(--ep-border2);
+        border-radius:var(--radius-sm); padding:10px 16px; font-size:0.84rem;
+        color:var(--ep-text-muted);
+    }
+
+    .rb-body { display:flex; flex-direction:column; flex:1; gap:3px; }
+    .rb-correct-ans { font-size:0.74rem; color:var(--ep-green); font-family:var(--font-mono); }
+</style>
+
+@code {
+    [Parameter] public string? CategoryFilter { get; set; }
+
+    private List<Epistemic.Models.QuizQuestion> allQuestions   = new();
+    private List<Epistemic.Models.QuizQuestion> activeQuestions = new();
+    private Dictionary<int, int> userAnswers = new();
+
+    private int  currentIndex    = 0;
+    private int  score           = 0;
+    private bool quizStarted     = false;
+    private bool quizFinished    = false;
+    private Epistemic.Models.QuizResult? result;
+    private string selectedCategory = "all";
+    private int    questionCount    = 10;
+
+    private record CatOption(string Id, string Name);
+    private List<CatOption> categories = new()
+    {
+        new("all",    "All Topics"),
+        new("java",   "Java"),
+        new("csharp", "C# / .NET"),
+        new("blazor", "Blazor"),
+        new("python", "Python"),
+        new("dsa",    "DSA"),
+        new("aspnet", "ASP.NET"),
+    };
+
+    protected override void OnInitialized()
+    {
+        allQuestions = QuizSvc.GetAll();
+        if (!string.IsNullOrEmpty(CategoryFilter))
+        {
+            selectedCategory = CategoryFilter;
+            StartQuiz(); // auto-start when arriving from tutorial
+        }
+    }
+
+    private string GetCategoryName(string? id) => id switch
+    {
+        "java"   => "Java",
+        "python" => "Python",
+        "csharp" => "C# / .NET",
+        "blazor" => "Blazor",
+        "aspnet" => "ASP.NET",
+        "dsa"    => "DSA",
+        "all"    => "All Topics",
+        _        => id ?? "All Topics"
+    };
+
+    private void StartQuiz()
+    {
+        var pool = selectedCategory == "all"
+            ? allQuestions
+            : allQuestions.Where(q => q.CategoryId == selectedCategory).ToList();
+
+        activeQuestions = pool.OrderBy(_ => Guid.NewGuid())
+                             .Take(Math.Min(questionCount, pool.Count))
+                             .ToList();
+
+        if (activeQuestions.Count == 0) return;
+
+        userAnswers  = new();
+        currentIndex = 0;
+        score        = 0;
+        quizStarted  = true;
+        quizFinished = false;
+        result       = null;
+    }
+
+    // Called when user clicks an answer option
+    private void SelectAnswer(int optIndex)
+    {
+        if (userAnswers.ContainsKey(currentIndex)) return; // already answered
+        userAnswers[currentIndex] = optIndex;
+        if (optIndex == activeQuestions[currentIndex].CorrectIndex) score++;
+        // DO NOT auto-advance — user must click Next
+    }
+
+    // Navigate to any question by index (via dot grid)
+    private void NavigateToQuestion(int idx)
+    {
+        if (idx >= 0 && idx < activeQuestions.Count)
+            currentIndex = idx;
+    }
+
+    // Previous button
+    private void PreviousQuestion()
+    {
+        if (currentIndex > 0) currentIndex--;
+    }
+
+    // Next button — only enabled after answering
+    private void NextQuestion()
+    {
+        if (!userAnswers.ContainsKey(currentIndex)) return; // must answer first
+        if (currentIndex < activeQuestions.Count - 1)
+            currentIndex++;
+    }
+
+    // Finish button on last question
+    private void FinishQuiz()
+    {
+        if (!userAnswers.ContainsKey(currentIndex)) return;
+        quizFinished = true;
+        result = new()
+        {
+            TotalQuestions  = activeQuestions.Count,
+            CorrectAnswers  = score
+        };
+        ProgressSvc.RecordQuiz(score, activeQuestions.Count);
+    }
+
+    private void RestartQuiz()
+    {
+        quizStarted  = false;
+        quizFinished = false;
+        result       = null;
+        if (!string.IsNullOrEmpty(CategoryFilter))
+        {
+            selectedCategory = CategoryFilter;
+            StartQuiz();
+        }
+    }
+}

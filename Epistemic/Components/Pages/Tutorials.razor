@@ -1,0 +1,82 @@
+@page "/tutorials"
+@inject Epistemic.Services.TutorialService TutSvc
+
+<PageTitle>All Tutorials – Epistemic</PageTitle>
+
+<div class="ep-page-hero">
+    <div class="hero-grid"></div>
+    <div class="container py-5">
+        <div class="ep-badge mb-3"><span class="badge-pulse"></span>All Topics</div>
+        <h1 class="ep-hero-title">Browse <span class="ep-gradient-text">All Tutorials</span></h1>
+        <p class="ep-hero-sub">Pick any language or framework and dive in. All tutorials are free and structured.</p>
+    </div>
+</div>
+
+<section class="ep-section">
+    <div class="container">
+        <!-- Filter bar -->
+        <div class="filter-bar mb-4">
+            <button class="filter-btn @(activeFilter=="all"?"active":"")" @onclick='()=>SetFilter("all")'>All</button>
+            <button class="filter-btn @(activeFilter=="Beginner"?"active":"")" @onclick='()=>SetFilter("Beginner")'>Beginner</button>
+            <button class="filter-btn @(activeFilter=="Intermediate"?"active":"")" @onclick='()=>SetFilter("Intermediate")'>Intermediate</button>
+            <button class="filter-btn @(activeFilter=="Advanced"?"active":"")" @onclick='()=>SetFilter("Advanced")'>Advanced</button>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var cat in FilteredCategories)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="ep-tutorial-card">
+                        <div class="tc-header">
+                            <div class="tc-icon" style="color:@GetIconColor(cat.Id)">
+                                <i class="@cat.Icon"></i>
+                            </div>
+                            <div>
+                                <h5 class="tc-title">@cat.Name</h5>
+                                <span class="diff-badge diff-@cat.Difficulty.ToLower()">@cat.Difficulty</span>
+                            </div>
+                        </div>
+                        <p class="tc-desc">@cat.Description</p>
+                        <div class="tc-meta">
+                            <span><i class="fa fa-book me-1"></i>@cat.TopicCount topics</span>
+                            <span><i class="fa fa-clock me-1"></i>~@cat.HourEstimate hrs</span>
+                        </div>
+                        <div class="tc-topics mt-3">
+                            @foreach (var topic in cat.Topics.Take(3))
+                            {
+                                <a href="/tutorial/@cat.Id/@topic.Id" class="tc-topic-link">
+                                    <i class="fa fa-file-code me-2"></i>@topic.Title
+                                </a>
+                            }
+                            @if (cat.Topics.Count > 3)
+                            {
+                                <span class="tc-more">+@(cat.Topics.Count - 3) more topics...</span>
+                            }
+                        </div>
+                        <a href="/tutorial/@cat.Id" class="btn ep-btn-primary w-100 mt-3 btn-sm">
+                            Start Tutorial <i class="fa fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    private List<Epistemic.Models.TutorialCategory> categories = new();
+    private string activeFilter = "all";
+
+    protected override void OnInitialized() => categories = TutSvc.GetAllCategories();
+
+    private IEnumerable<Epistemic.Models.TutorialCategory> FilteredCategories =>
+        activeFilter == "all" ? categories : categories.Where(c => c.Difficulty == activeFilter);
+
+    private void SetFilter(string f) => activeFilter = f;
+
+    private string GetIconColor(string id) => id switch
+    {
+        "java" => "#f59e0b", "python" => "#3b82f6", "csharp" => "#a78bfa",
+        "blazor" => "#4f8ef7", "aspnet" => "#22c55e", "dsa" => "#00e5b4", _ => "#8892b0"
+    };
+}

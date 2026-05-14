@@ -1,0 +1,452 @@
+@page "/"
+@inject Epistemic.Services.TutorialService TutSvc
+@inject NavigationManager Nav
+
+<PageTitle>Epistemic – Learn. Code. Master.</PageTitle>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<section class="ep-hero">
+    <div class="hero-grid"></div>
+    <div class="hero-glow-1"></div>
+    <div class="hero-glow-2"></div>
+    <div class="hero-orb-1"></div>
+    <div class="hero-orb-2"></div>
+    <div class="container py-5">
+        <div class="row align-items-center" style="min-height:85vh">
+            <div class="col-lg-6 hero-content animate-fadein">
+                <div class="ep-badge mb-4">
+                    <span class="badge-pulse"></span>
+                    Free · Structured · No Ads
+                </div>
+                <h1 class="ep-hero-title">
+                    Master <span class="ep-gradient-text">Programming</span><br />
+                    From Zero to Expert
+                </h1>
+                <p class="ep-hero-sub mt-3">
+                    Structured tutorials with real code examples across Java, Python, C#,
+                    Blazor, ASP.NET, DSA and 20+ topics. Clear explanations. Deep coverage.
+                </p>
+                <div class="d-flex gap-3 mt-4 flex-wrap">
+                    <a href="/signup" class="btn ep-btn-primary ep-btn-lg ep-pulse-ring">
+                        <i class="fa fa-rocket me-2"></i>Start Learning Free
+                    </a>
+                    <a href="/tutorials" class="btn ep-btn-glass ep-btn-lg">
+                        <i class="fa fa-book me-2"></i>Browse Tutorials
+                    </a>
+                </div>
+                <div class="hero-stats mt-5">
+                    <div class="stat-item">
+                        <span class="stat-num counter" data-target="120">0</span><span class="stat-plus">+</span>
+                        <span class="stat-label">Topics</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-num counter" data-target="50">0</span><span class="stat-plus">K+</span>
+                        <span class="stat-label">Learners</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-num counter" data-target="1000">0</span><span class="stat-plus">+</span>
+                        <span class="stat-label">Examples</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-num counter" data-target="100">0</span><span class="stat-plus">%</span>
+                        <span class="stat-label">Free</span>
+                    </div>
+                </div>
+            </div>
+                <p class="ep-hero-sub mt-3">
+                    Structured tutorials with real code examples across Java, Python, C#,
+                    Blazor, ASP.NET, DSA and 20+ topics. No fluff. Just depth.
+                </p>
+                <div class="d-flex gap-3 mt-4 flex-wrap">
+                    <a href="/tutorials" class="btn ep-btn-primary ep-btn-lg">
+                        Start Learning <i class="fa fa-arrow-right ms-2"></i>
+                    </a>
+                    <a href="/roadmap" class="btn ep-btn-glass ep-btn-lg">
+                        <i class="fa fa-road me-2"></i>View Roadmap
+                    </a>
+                </div>
+                <div class="hero-stats mt-5">
+                    <div class="stat-item">
+                        <span class="stat-num counter" data-target="120">0</span><span class="stat-plus">+</span>
+                        <span class="stat-label">Topics</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-num counter" data-target="50">0</span><span class="stat-plus">K+</span>
+                        <span class="stat-label">Learners</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-num counter" data-target="1000">0</span><span class="stat-plus">+</span>
+                        <span class="stat-label">Examples</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-num counter" data-target="100">0</span><span class="stat-plus">%</span>
+                        <span class="stat-label">Free</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 mt-5 mt-lg-0 animate-fadein-delay">
+                <div class="ep-code-window float-animation">
+                    <div class="cw-bar">
+                        <span class="cw-dot red"></span>
+                        <span class="cw-dot yellow"></span>
+                        <span class="cw-dot green"></span>
+                        <span class="cw-title">Epistemic.razor – Blazor Component</span>
+                        <span class="cw-lang">C# · Blazor</span>
+                    </div>
+                    <div class="cw-body">
+                        <pre class="ep-code"><span class="c-dir">@@page</span> <span class="c-str">"/learn"</span>
+<span class="c-dir">@@inject</span> TutorialService TutSvc
+
+<span class="c-tag">&lt;PageTitle&gt;</span>Welcome to Epistemic<span class="c-tag">&lt;/PageTitle&gt;</span>
+
+<span class="c-tag">&lt;h1&gt;</span>Hello, <span class="c-dir">@@</span>userName! 👋<span class="c-tag">&lt;/h1&gt;</span>
+<span class="c-tag">&lt;p&gt;</span>Progress: <span class="c-dir">@@</span>progress%<span class="c-tag">&lt;/p&gt;</span>
+
+<span class="c-tag">&lt;ProgressBar</span> Value=<span class="c-str">"@@progress"</span> <span class="c-tag">/&gt;</span>
+
+<span class="c-dir">@@foreach</span> (<span class="c-kw">var</span> topic <span class="c-kw">in</span> topics)
+{
+    <span class="c-tag">&lt;TopicCard</span> Title=<span class="c-str">"@@topic.Title"</span>
+               Done=<span class="c-str">"@@topic.Done"</span> <span class="c-tag">/&gt;</span>
+}
+
+<span class="c-dir">@@code</span> {
+    <span class="c-kw">private string</span> userName = <span class="c-str">"Learner"</span>;
+    <span class="c-kw">private int</span> progress = <span class="c-num">42</span>;
+    <span class="c-kw">private</span> List&lt;Topic&gt; topics = <span class="c-kw">new</span>();
+
+    <span class="c-kw">protected override async</span> Task
+        OnInitializedAsync()
+    {
+        topics = <span class="c-kw">await</span> TutSvc
+            .GetTopicsAsync(userName);
+    }
+}</pre>
+                    </div>
+                    <div class="cw-output">
+                        <i class="fa fa-check-circle me-2" style="color:var(--ep-green)"></i>
+                        Running on Blazor Server · SignalR Connected
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <!-- Scroll indicator -->
+    <div class="hero-scroll-hint">
+        <span>Scroll to explore</span>
+        <div class="scroll-chevrons">
+            <i class="fa fa-chevron-down"></i>
+            <i class="fa fa-chevron-down"></i>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ TECH STRIP ═══════════════ -->
+<div class="ep-tech-strip">
+    <div class="strip-inner">
+        @foreach (var tech in techs)
+        {
+            <span class="tech-item"><i class="@tech.Icon me-2" style="color:@tech.Color"></i>@tech.Name</span>
+        }
+        @foreach (var tech in techs)
+        {
+            <span class="tech-item"><i class="@tech.Icon me-2" style="color:@tech.Color"></i>@tech.Name</span>
+        }
+    </div>
+</div>
+
+<!-- ═══════════════ LANGUAGE CARDS ═══════════════ -->
+<section class="ep-section" id="topics">
+    <div class="container">
+        <div class="ep-section-header">
+            <span class="section-tag">Explore Topics</span>
+            <h2 class="ep-section-title">Choose Your <span class="ep-gradient-text">Language</span></h2>
+            <p class="ep-section-sub">Pick a path and dive deep with structured beginner-to-advanced tutorials</p>
+        </div>
+
+        <div class="row g-4 mt-2">
+            @foreach (var (cat, i) in categories.Select((c, i) => (c, i)))
+            {
+                <div class="col-6 col-md-4 col-lg-3 animate-card" style="animation-delay:@(i * 80)ms">
+                    <a href="/tutorial/@cat.Id" class="ep-lang-card @cat.GradientClass">
+                        <div class="lc-glow"></div>
+                        <div class="lc-icon">
+                            <i class="@cat.Icon"></i>
+                        </div>
+                        <h5 class="lc-title">@cat.Name</h5>
+                        <p class="lc-desc">@cat.Description</p>
+                        <div class="lc-footer">
+                            <span class="lc-badge diff-@cat.Difficulty.ToLower()">@cat.Difficulty</span>
+                            <span class="lc-meta">@cat.TopicCount topics</span>
+                        </div>
+                        <div class="lc-arrow"><i class="fa fa-arrow-right"></i></div>
+                    </a>
+                </div>
+            }
+            <div class="col-6 col-md-4 col-lg-3 animate-card" style="animation-delay:640ms">
+                <a href="/tutorials" class="ep-lang-card card-more">
+                    <div class="lc-icon more-icon"><i class="fa fa-ellipsis-h"></i></div>
+                    <h5 class="lc-title">More Topics</h5>
+                    <p class="lc-desc">JavaScript, Go, Rust, SQL, DevOps, Cloud & more</p>
+                    <div class="lc-arrow"><i class="fa fa-arrow-right"></i></div>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ FEATURED ARTICLE PREVIEW ═══════════════ -->
+<section class="ep-section ep-featured">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5">
+                <span class="section-tag">Featured</span>
+                <h2 class="ep-section-title mt-2">Blazor WebAssembly<br /><span class="ep-gradient-text">Complete Guide</span></h2>
+                <p class="ep-section-sub mt-3">Build full-stack web apps using C# — no JavaScript. From components to real-time SignalR and JWT auth.</p>
+                <ul class="ep-checklist mt-4">
+                    <li><i class="fa fa-check-circle"></i><span>Component Lifecycle & Parameters</span></li>
+                    <li><i class="fa fa-check-circle"></i><span>Dependency Injection</span></li>
+                    <li><i class="fa fa-check-circle"></i><span>Forms & Validation</span></li>
+                    <li><i class="fa fa-check-circle"></i><span>HTTP Client & REST APIs</span></li>
+                    <li><i class="fa fa-check-circle"></i><span>Authentication with JWT</span></li>
+                    <li><i class="fa fa-check-circle"></i><span>SignalR Real-time Features</span></li>
+                </ul>
+                <a href="/tutorial/blazor" class="btn ep-btn-primary ep-btn-lg mt-4">
+                    Read Tutorial <i class="fa fa-arrow-right ms-2"></i>
+                </a>
+            </div>
+            <div class="col-lg-7">
+                <div class="ep-article-preview">
+                    <div class="art-topbar">
+                        <div class="art-breadcrumb">Blazor › Components › Lifecycle</div>
+                        <h4 class="art-title">Component Lifecycle in Blazor</h4>
+                        <div class="art-meta">
+                            <span><i class="fa fa-clock"></i> 12 min read</span>
+                            <span><i class="fa fa-star text-warning"></i> 4.9</span>
+                            <span><i class="fa fa-eye"></i> 128K views</span>
+                        </div>
+                    </div>
+                    <div class="art-body">
+                        <p>Blazor components have a well-defined lifecycle. Here are the key methods:</p>
+                        <div class="ep-table-wrap">
+                            <table class="ep-table table">
+                                <thead><tr><th>Method</th><th>Trigger</th><th>Use For</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code>OnInitializedAsync</code></td><td>First render</td><td>API data fetch</td></tr>
+                                    <tr><td><code>OnParametersSet</code></td><td>Params change</td><td>React to parent</td></tr>
+                                    <tr><td><code>OnAfterRender</code></td><td>DOM updated</td><td>JS interop</td></tr>
+                                    <tr><td><code>Dispose</code></td><td>Removed</td><td>Cleanup</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="ep-code-block mt-3">
+                            <div class="ecb-bar">
+                                <span>Lifecycle Example</span>
+                                <span class="ecb-lang">razor</span>
+                            </div>
+                            <pre class="ep-code"><span class="c-dir">@@code</span> {
+    <span class="c-kw">protected override async</span> Task
+        OnInitializedAsync()
+    {
+        data = <span class="c-kw">await</span> Http
+          .GetFromJsonAsync&lt;List&lt;<span class="c-type">Item</span>&gt;&gt;(
+            <span class="c-str">"api/items"</span>);
+    }
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ DSA SECTION ═══════════════ -->
+<section class="ep-section ep-dsa-bg">
+    <div class="container">
+        <div class="ep-section-header">
+            <span class="section-tag">Algorithms</span>
+            <h2 class="ep-section-title">Data Structures & <span class="ep-gradient-text">Algorithms</span></h2>
+            <p class="ep-section-sub">Visual step-by-step explanations with Big-O complexity analysis</p>
+        </div>
+        <div class="row g-4 mt-2">
+            @foreach (var dsa in dsaTopics)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="ep-dsa-card">
+                        <div class="dsa-icon-wrap @dsa.ColorClass">
+                            <i class="@dsa.Icon"></i>
+                        </div>
+                        <div class="dsa-content">
+                            <h5>@dsa.Title</h5>
+                            <p>@dsa.Description</p>
+                            <div class="dsa-complexity">
+                                <span class="cx-tag"><i class="fa fa-clock me-1"></i>@dsa.Time</span>
+                                <span class="cx-tag"><i class="fa fa-memory me-1"></i>@dsa.Space</span>
+                            </div>
+                            <a href="/tutorial/dsa/@dsa.TopicId" class="dsa-link">
+                                Explore <i class="fa fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="text-center mt-4">
+            <a href="/tutorial/dsa" class="btn ep-btn-outline ep-btn-lg">
+                View Full DSA Guide <i class="fa fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ LEARNING PATHS ═══════════════ -->
+<section class="ep-section">
+    <div class="container">
+        <div class="ep-section-header">
+            <span class="section-tag">Structured</span>
+            <h2 class="ep-section-title">Learning <span class="ep-gradient-text">Paths</span></h2>
+            <p class="ep-section-sub">Curated roadmaps from beginner to job-ready developer</p>
+        </div>
+        <div class="row g-4 mt-2">
+            @foreach (var (path, i) in paths.Select((p, i) => (p, i)))
+            {
+                <div class="col-md-6 col-lg-3">
+                    <div class="ep-path-card" style="--path-color:@path.Color">
+                        <div class="path-num">0@(i+1)</div>
+                        <div class="path-icon"><i class="@path.Icon"></i></div>
+                        <h5 class="path-title">@path.Title</h5>
+                        <p class="path-desc">@path.Description</p>
+                        <div class="path-steps-wrap">
+                            @foreach (var (step, si) in path.Steps.Select((s, si) => (s, si)))
+                            {
+                                <span class="ps-tag">@step</span>
+                                @if (si < path.Steps.Count - 1)
+                                {
+                                    <span class="ps-arrow">→</span>
+                                }
+                            }
+                        </div>
+                        <div class="path-meta">
+                            <span><i class="fa fa-layer-group me-1"></i>@path.Modules modules</span>
+                            <span><i class="fa fa-clock me-1"></i>~@path.Hours hrs</span>
+                        </div>
+                        <a href="/roadmap" class="btn ep-btn-primary w-100 btn-sm mt-3">
+                            Start Path <i class="fa fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ TESTIMONIALS ═══════════════ -->
+<section class="ep-section ep-dsa-bg">
+    <div class="container">
+        <div class="ep-section-header">
+            <span class="section-tag">Community</span>
+            <h2 class="ep-section-title">Loved by <span class="ep-gradient-text">Developers</span></h2>
+        </div>
+        <div class="row g-4 mt-2">
+            @foreach (var rev in reviews)
+            {
+                <div class="col-md-4">
+                    <div class="ep-review-card @(rev.Featured ? "review-featured" : "")">
+                        <div class="review-stars">@string.Concat(Enumerable.Repeat("★", rev.Stars))</div>
+                        <p class="review-text">"@rev.Text"</p>
+                        <div class="reviewer">
+                            <div class="reviewer-av">@rev.Initials</div>
+                            <div>
+                                <strong>@rev.Name</strong>
+                                <span>@rev.Role</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ CTA ═══════════════ -->
+<section class="ep-cta">
+    <div class="container">
+        <div class="ep-cta-box">
+            <div class="cta-particles">
+                @for (int i = 0; i < 14; i++)
+                {
+                    <div class="cta-particle" style="--delay:@(i * 0.28)s;--x:@(i * 7)%"></div>
+                }
+            </div>
+            <div class="ep-badge mb-4" style="background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3);color:#fff;">
+                <span class="badge-pulse" style="background:#fff"></span>
+                Join 50,000+ Developers
+            </div>
+            <h2 class="cta-title">Ready to Start Learning?</h2>
+            <p class="cta-sub">Create your free account and get instant access to all tutorials, quizzes, roadmaps, and cheat sheets.</p>
+            <div class="d-flex gap-3 justify-content-center mt-5 flex-wrap">
+                <a href="/signup" class="btn ep-btn-white ep-btn-lg">
+                    <i class="fa fa-rocket me-2"></i>Create Free Account
+                </a>
+                <a href="/tutorials" class="btn ep-btn-glass-white ep-btn-lg">
+                    <i class="fa fa-book me-2"></i>Browse Tutorials
+                </a>
+            </div>
+            <p style="color:rgba(255,255,255,0.55);font-size:0.8rem;margin-top:20px;">
+                No credit card · No ads · Cancel anytime
+            </p>
+        </div>
+    </div>
+</section>
+
+@code {
+    private List<Epistemic.Models.TutorialCategory> categories = new();
+    private List<Epistemic.Models.LearningPath> paths = new();
+
+    protected override void OnInitialized()
+    {
+        categories = TutSvc.GetAllCategories();
+        paths = TutSvc.GetPaths();
+    }
+
+    private List<(string Icon, string Color, string Name)> techs = new()
+    {
+        ("fab fa-java","#f59e0b","Java"),
+        ("fab fa-python","#3b82f6","Python"),
+        ("fa fa-hashtag","#a78bfa","C# / .NET"),
+        ("fa fa-fire","#4f8ef7","Blazor"),
+        ("fa fa-server","#22c55e","ASP.NET Core"),
+        ("fa fa-project-diagram","#00e5b4","DSA"),
+        ("fab fa-js","#f59e0b","JavaScript"),
+        ("fab fa-react","#61dafb","React"),
+        ("fab fa-docker","#2496ed","Docker"),
+        ("fa fa-database","#ef4444","SQL"),
+    };
+
+    private record DsaItem(string Icon, string ColorClass, string Title, string Description, string Time, string Space, string TopicId);
+    private List<DsaItem> dsaTopics = new()
+    {
+        new("fa fa-layer-group","dsa-blue","Arrays & Strings","Foundation of all data structures. Traversal, manipulation, sliding window.","O(n)","O(1)","arrays"),
+        new("fa fa-sitemap","dsa-green","Binary Trees","Inorder, Preorder, Postorder with recursive & iterative approaches.","O(log n)","O(h)","trees"),
+        new("fa fa-project-diagram","dsa-purple","Graphs (BFS/DFS)","Adjacency list, matrix, shortest path, topological sort.","O(V+E)","O(V)","arrays"),
+        new("fa fa-th","dsa-yellow","Dynamic Programming","Memoization, tabulation, Knapsack, LCS, LIS patterns.","Varies","O(n²)","arrays"),
+        new("fa fa-sort-amount-down","dsa-red","Sorting Algorithms","Bubble, Merge, Quick, Heap sort with visual step-through.","O(n log n)","O(1)–O(n)","arrays"),
+        new("fa fa-hashtag","dsa-cyan","Hashing","Hash tables, collision resolution, HashMap use cases.","O(1) avg","O(n)","arrays"),
+    };
+
+    private record Review(string Text, string Name, string Role, string Initials, int Stars, bool Featured = false);
+    private List<Review> reviews = new()
+    {
+        new("The Blazor tutorial series on Epistemic is the best I've found. Clear, deep, and practical with real code examples.", "Arun Kumar", "Full Stack Developer", "AK", 5),
+        new("I went from complete beginner to landing a Java backend job in 6 months using Epistemic's structured path. Truly amazing.", "Priya Suresh", "Software Engineer @ TCS", "PS", 5, true),
+        new("DSA section with Big-O analysis per topic is exactly what I needed for interview prep. 10/10 would recommend.", "Rahul Verma", "CS Student, IIT", "RV", 5),
+    };
+}

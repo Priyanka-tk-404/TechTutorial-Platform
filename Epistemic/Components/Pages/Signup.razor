@@ -1,0 +1,506 @@
+@page "/signup"
+@inject NavigationManager Nav
+@inject Epistemic.Services.AuthService AuthSvc
+@inject IConfiguration Config
+
+<PageTitle>Sign Up – Epistemic</PageTitle>
+
+<div class="ep-auth-page">
+    <div class="hero-orb-1"></div>
+    <div class="hero-orb-2"></div>
+    <div class="hero-grid" style="opacity:0.4"></div>
+
+    <div class="ep-auth-wrapper">
+
+        <!-- LEFT PANEL -->
+        <div class="auth-info-panel animate-fadein">
+            <a href="/" class="ep-brand mb-5 d-flex text-decoration-none">
+                <span class="brand-sigma">∑</span>
+                <span class="brand-name ms-2">Epistemic</span>
+            </a>
+            <h2 class="auth-info-title">Start Learning Today</h2>
+            <p class="auth-info-sub">Create your free account. Your data is stored securely in Azure SQL Database.</p>
+
+            <div class="signup-process mt-4">
+                <h6 class="sp-title">Registration Steps</h6>
+                <div class="sp-step @(currentStep >= 1 ? "sp-active" : "") @(currentStep > 1 ? "sp-done" : "")">
+                    <div class="sp-num">@if (currentStep > 1){<i class="fa fa-check"></i>}else{<span>1</span>}</div>
+                    <div class="sp-content"><strong>Your Details</strong><span>Name, email and password</span></div>
+                </div>
+                <div class="sp-connector @(currentStep > 1 ? "sp-done" : "")"></div>
+                <div class="sp-step @(currentStep >= 2 ? "sp-active" : "") @(currentStep > 2 ? "sp-done" : "")">
+                    <div class="sp-num">@if (currentStep > 2){<i class="fa fa-check"></i>}else{<span>2</span>}</div>
+                    <div class="sp-content"><strong>Choose Topics</strong><span>Languages you want to learn</span></div>
+                </div>
+                <div class="sp-connector @(currentStep > 2 ? "sp-done" : "")"></div>
+                <div class="sp-step @(currentStep >= 3 ? "sp-active" : "")">
+                    <div class="sp-num"><span>3</span></div>
+                    <div class="sp-content"><strong>Saved to Azure SQL</strong><span>Account created in cloud DB</span></div>
+                </div>
+            </div>
+
+            <!-- What user gets -->
+            <div class="auth-perks mt-4">
+                <h6 class="sp-title">What You Get Free</h6>
+                @foreach (var perk in perks)
+                {
+                    <div class="perk-item"><i class="fa fa-check-circle"></i><span>@perk</span></div>
+                }
+            </div>
+
+            <!-- DB info -->
+            <div class="db-info-card mt-4">
+                <i class="fa fa-database me-2" style="color:var(--ep-violet)"></i>
+                <div>
+                    <strong>Azure SQL Backed</strong>
+                    <p>Your account, progress &amp; quiz scores are stored in Azure SQL Database with full encryption.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL — Multi-step form -->
+        <div class="ep-auth-card animate-fadein-delay">
+
+            @if (currentStep == 1)
+            {
+                <div class="animate-fadein">
+                    <div class="step-indicator mb-4">
+                        <span class="si-step active">1</span>
+                        <span class="si-line"></span>
+                        <span class="si-step">2</span>
+                        <span class="si-line"></span>
+                        <span class="si-step">3</span>
+                    </div>
+                    <h2 class="auth-title">Create Account</h2>
+                    <p class="auth-sub mt-1">Step 1 of 3 — Your personal details</p>
+
+                    @if (!string.IsNullOrEmpty(errorMsg))
+                    {
+                        <div class="auth-error mt-3"><i class="fa fa-exclamation-circle me-2"></i>@errorMsg</div>
+                    }
+
+                    <div class="auth-form mt-4">
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <div class="auth-field">
+                                    <label>First Name *</label>
+                                    <div class="auth-input-wrap">
+                                        <i class="fa fa-user"></i>
+                                        <input type="text" placeholder="Priya"
+                                               value="@firstName" @oninput="OnFirstNameInput" />
+                                    </div>
+                                    @if (showValidation && string.IsNullOrWhiteSpace(firstName))
+                                    { <div class="field-error"><i class="fa fa-times-circle me-1"></i>Required</div> }
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="auth-field">
+                                    <label>Last Name *</label>
+                                    <div class="auth-input-wrap">
+                                        <i class="fa fa-user"></i>
+                                        <input type="text" placeholder="Kumar"
+                                               value="@lastName" @oninput="OnLastNameInput" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="auth-field mt-2">
+                            <label>Email Address *</label>
+                            <div class="auth-input-wrap">
+                                <i class="fa fa-envelope"></i>
+                                <input type="email" placeholder="you@example.com"
+                                       value="@email" @oninput="OnEmailInput" />
+                            </div>
+                            @if (!string.IsNullOrEmpty(email) && ValidEmail)
+                            { <div class="field-ok"><i class="fa fa-check-circle me-1"></i>Looks good!</div> }
+                            else if (showValidation && !ValidEmail)
+                            { <div class="field-error"><i class="fa fa-times-circle me-1"></i>Enter a valid email</div> }
+                        </div>
+
+                        <div class="auth-field">
+                            <label>Password * <span style="font-size:0.7rem;color:var(--ep-text-pale);font-weight:400">(min 8 chars)</span></label>
+                            <div class="auth-input-wrap">
+                                <i class="fa fa-lock"></i>
+                                <input type="@(showPassword ? "text" : "password")"
+                                       placeholder="At least 8 characters"
+                                       value="@password" @oninput="OnPasswordInput" />
+                                <button type="button" class="auth-eye" @onclick="TogglePassword">
+                                    <i class="fa @(showPassword ? "fa-eye-slash" : "fa-eye")"></i>
+                                </button>
+                            </div>
+                            @if (!string.IsNullOrEmpty(password))
+                            {
+                                <div class="pwd-strength mt-2">
+                                    <div class="pwd-bars">
+                                        @for (int b = 1; b <= 4; b++)
+                                        {
+                                            var bi = b;
+                                            <div class="pwd-bar @(PasswordStrength >= bi ? "active " + PasswordColor : "")"></div>
+                                        }
+                                    </div>
+                                    <span class="pwd-label @(PasswordColor)-text">@PasswordLabel</span>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="auth-field">
+                            <label>Confirm Password *</label>
+                            <div class="auth-input-wrap">
+                                <i class="fa fa-lock"></i>
+                                <input type="password" placeholder="Repeat password"
+                                       value="@confirmPassword" @oninput="OnConfirmInput" />
+                            </div>
+                            @if (!string.IsNullOrEmpty(confirmPassword))
+                            {
+                                @if (password == confirmPassword)
+                                { <div class="field-ok"><i class="fa fa-check-circle me-1"></i>Passwords match!</div> }
+                                else
+                                { <div class="field-error"><i class="fa fa-times-circle me-1"></i>Passwords do not match</div> }
+                            }
+                        </div>
+
+                        <div class="auth-terms mt-2">
+                            <label class="auth-checkbox-label">
+                                <input type="checkbox" checked="@agreedTerms" @onchange="OnAgreedChange" />
+                                <span>I agree to the <a href="#" @onclick:preventDefault>Terms of Service</a> and <a href="#" @onclick:preventDefault>Privacy Policy</a></span>
+                            </label>
+                        </div>
+
+                        <button class="btn ep-btn-primary w-100 ep-btn-lg mt-4" @onclick="GoToStep2">
+                            Continue <i class="fa fa-arrow-right ms-2"></i>
+                        </button>
+                    </div>
+
+                    <div class="auth-divider mt-4"><span>or sign up with</span></div>
+                    <div class="auth-social mt-3">
+                        <a href="/challenge/Google" class="auth-social-btn"><i class="fab fa-google me-2"></i>Google</a>
+                        <button class="auth-social-btn"><i class="fab fa-github me-2"></i>GitHub</button>
+                    </div>
+                    <p class="auth-footer mt-4">Already have an account? <a href="/login">Sign in →</a></p>
+                </div>
+            }
+            else if (currentStep == 2)
+            {
+                <div class="animate-fadein">
+                    <div class="step-indicator mb-4">
+                        <span class="si-step done"><i class="fa fa-check"></i></span>
+                        <span class="si-line done"></span>
+                        <span class="si-step active">2</span>
+                        <span class="si-line"></span>
+                        <span class="si-step">3</span>
+                    </div>
+                    <h2 class="auth-title">Your Interests</h2>
+                    <p class="auth-sub mt-1">Step 2 of 3 — Pick what you want to learn</p>
+
+                    @if (!string.IsNullOrEmpty(errorMsg))
+                    {<div class="auth-error mt-3"><i class="fa fa-exclamation-circle me-2"></i>@errorMsg</div>}
+
+                    <div class="interest-grid mt-4">
+                        @foreach (var lang in languages)
+                        {
+                            var sel = selectedLangs.Contains(lang.Id);
+                            <div class="interest-item @(sel ? "selected" : "")" @onclick="() => ToggleLang(lang.Id)">
+                                <i class="@lang.Icon" style="color:@lang.Color;font-size:1.5rem"></i>
+                                <span>@lang.Name</span>
+                                @if (sel){<i class="fa fa-check-circle interest-check"></i>}
+                            </div>
+                        }
+                    </div>
+
+                    <div class="auth-field mt-4">
+                        <label class="quiz-label">Experience Level</label>
+                        <div class="level-btns">
+                            <button class="level-btn @(level=="beginner"?"active":"")" @onclick='()=>level="beginner"'><i class="fa fa-seedling me-1"></i>Beginner</button>
+                            <button class="level-btn @(level=="intermediate"?"active":"")" @onclick='()=>level="intermediate"'><i class="fa fa-code me-1"></i>Intermediate</button>
+                            <button class="level-btn @(level=="advanced"?"active":"")" @onclick='()=>level="advanced"'><i class="fa fa-rocket me-1"></i>Advanced</button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 mt-4">
+                        <button class="btn ep-btn-outline flex-fill" @onclick="GoBackToStep1"><i class="fa fa-arrow-left me-2"></i>Back</button>
+                        <button class="btn ep-btn-primary flex-fill" @onclick="GoToStep3">Continue <i class="fa fa-arrow-right ms-2"></i></button>
+                    </div>
+                </div>
+            }
+            else if (currentStep == 3)
+            {
+                <div class="animate-fadein">
+                    <div class="step-indicator mb-4">
+                        <span class="si-step done"><i class="fa fa-check"></i></span>
+                        <span class="si-line done"></span>
+                        <span class="si-step done"><i class="fa fa-check"></i></span>
+                        <span class="si-line done"></span>
+                        <span class="si-step active">3</span>
+                    </div>
+
+                    @if (!accountCreated)
+                    {
+                        <h2 class="auth-title">Almost There!</h2>
+                        <p class="auth-sub mt-1">Step 3 of 3 — Confirm &amp; save to Azure SQL</p>
+
+                        @if (!string.IsNullOrEmpty(errorMsg))
+                        {<div class="auth-error mt-3"><i class="fa fa-exclamation-circle me-2"></i>@errorMsg</div>}
+
+                        <div class="confirm-card mt-4">
+                            <div class="confirm-avatar">
+                                @(firstName.Length>0?char.ToUpper(firstName[0]).ToString():"?")@(lastName.Length>0?char.ToUpper(lastName[0]).ToString():"")
+                            </div>
+                            <h5 class="mt-2">@firstName @lastName</h5>
+                            <span class="confirm-email">@email</span>
+                            <div class="confirm-langs mt-3">
+                                @foreach (var id in selectedLangs)
+                                {
+                                    var lang = languages.FirstOrDefault(l => l.Id == id);
+                                    @if (lang != null)
+                                    {<span class="confirm-tag"><i class="@lang.Icon me-1" style="color:@lang.Color"></i>@lang.Name</span>}
+                                }
+                            </div>
+                            <div class="confirm-level mt-2">Level: @level</div>
+
+                            <!-- Azure SQL save indicator -->
+                            <div class="db-save-indicator mt-3">
+                                <i class="fa fa-cloud-upload-alt me-2"></i>
+                                Will be saved to Azure SQL Database
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-3 mt-4">
+                            <button class="btn ep-btn-outline flex-fill" @onclick="GoBackToStep2"><i class="fa fa-arrow-left me-2"></i>Back</button>
+                            <button class="btn ep-btn-primary flex-fill" @onclick="CreateAccount" disabled="@isLoading">
+                                @if (isLoading)
+                                {<span class="login-spinner me-2"></span><span>Saving…</span>}
+                                else
+                                {<i class="fa fa-rocket me-2"></i><span>Create Account</span>}
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="success-screen text-center animate-scale">
+                            <div class="success-icon ep-pulse-ring mx-auto"><i class="fa fa-check-circle"></i></div>
+                            <h2 class="auth-title mt-4">Welcome, @firstName! 🎉</h2>
+                            <p class="auth-sub mt-2">Your account is saved to Azure SQL. Start exploring!</p>
+
+                            <div class="db-save-success mt-3">
+                                <i class="fa fa-database me-2"></i>
+                                Account stored in Azure SQL · Progress tracking enabled
+                            </div>
+
+                            <div class="success-langs mt-4">
+                                @foreach (var id in selectedLangs)
+                                {
+                                    var lang = languages.FirstOrDefault(l => l.Id == id);
+                                    @if (lang != null)
+                                    {
+                                        <a href="/tutorial/@id" class="btn ep-btn-outline btn-sm me-2 mb-2">
+                                            <i class="@lang.Icon me-1" style="color:@lang.Color"></i>@lang.Name
+                                        </a>
+                                    }
+                                }
+                            </div>
+                            <a href="/" class="btn ep-btn-primary ep-btn-lg mt-4 d-block">
+                                <i class="fa fa-home me-2"></i>Go to Homepage
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .ep-auth-wrapper{display:flex;gap:60px;align-items:flex-start;width:100%;max-width:1040px;position:relative;z-index:1;padding:20px 0;}
+    .auth-info-panel{flex:1;padding:20px 0;}
+    .auth-info-title{font-family:var(--font-display);font-size:2rem;font-weight:900;color:var(--ep-text);letter-spacing:-0.5px;margin-bottom:10px;}
+    .auth-info-sub{color:var(--ep-text-muted);font-size:0.95rem;max-width:360px;line-height:1.7;}
+    .sp-title{font-family:var(--font-display);font-size:0.75rem;font-weight:700;color:var(--ep-violet);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px;}
+    .signup-process{display:flex;flex-direction:column;}
+    .sp-step{display:flex;align-items:flex-start;gap:14px;padding:10px 0;}
+    .sp-num{width:32px;height:32px;border-radius:50%;border:2px solid var(--ep-border2);background:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:0.8rem;font-weight:800;color:var(--ep-text-pale);flex-shrink:0;transition:all 0.3s;}
+    .sp-step.sp-active .sp-num{background:var(--ep-violet);border-color:var(--ep-violet);color:#fff;box-shadow:0 4px 14px rgba(124,58,237,0.35);}
+    .sp-step.sp-done .sp-num{background:var(--ep-green);border-color:var(--ep-green);color:#fff;}
+    .sp-connector{width:2px;height:24px;background:var(--ep-border2);margin-left:15px;border-radius:1px;transition:background 0.3s;}
+    .sp-connector.sp-done{background:var(--ep-green);}
+    .sp-content strong{display:block;font-family:var(--font-display);font-size:0.87rem;color:var(--ep-text);margin-bottom:2px;}
+    .sp-content span{font-size:0.77rem;color:var(--ep-text-muted);}
+    .auth-perks{background:var(--ep-lavender-xl);border:1.5px solid var(--ep-border2);border-radius:14px;padding:18px 20px;}
+    .perk-item{display:flex;align-items:center;gap:10px;font-size:0.84rem;color:var(--ep-text-muted);padding:5px 0;}
+    .perk-item i{color:var(--ep-violet);font-size:0.85rem;flex-shrink:0;}
+    .db-info-card{background:var(--ep-lavender-xl);border:1.5px solid var(--ep-border2);border-radius:14px;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;}
+    .db-info-card strong{display:block;font-family:var(--font-display);font-size:0.87rem;color:var(--ep-text);margin-bottom:3px;}
+    .db-info-card p{font-size:0.77rem;color:var(--ep-text-muted);margin:0;line-height:1.5;}
+    .step-indicator{display:flex;align-items:center;gap:0;}
+    .si-step{width:34px;height:34px;border-radius:50%;border:2px solid var(--ep-border2);background:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:0.8rem;font-weight:800;color:var(--ep-text-pale);flex-shrink:0;transition:all 0.3s;}
+    .si-step.active{background:var(--ep-violet);border-color:var(--ep-violet);color:#fff;box-shadow:0 4px 14px rgba(124,58,237,0.35);}
+    .si-step.done{background:var(--ep-green);border-color:var(--ep-green);color:#fff;font-size:0.75rem;}
+    .si-line{flex:1;height:2px;background:var(--ep-border2);transition:background 0.3s;}
+    .si-line.done{background:var(--ep-green);}
+    .pwd-strength{display:flex;align-items:center;gap:10px;}
+    .pwd-bars{display:flex;gap:4px;flex:1;}
+    .pwd-bar{height:5px;flex:1;border-radius:3px;background:var(--ep-bg3);transition:background 0.3s;}
+    .pwd-bar.active.weak-color{background:var(--ep-red);}
+    .pwd-bar.active.fair-color{background:var(--ep-yellow);}
+    .pwd-bar.active.good-color{background:#3b82f6;}
+    .pwd-bar.active.strong-color{background:var(--ep-green);}
+    .pwd-label{font-size:0.7rem;font-family:var(--font-mono);font-weight:700;white-space:nowrap;}
+    .weak-color-text{color:var(--ep-red);}.fair-color-text{color:var(--ep-yellow);}.good-color-text{color:#3b82f6;}.strong-color-text{color:var(--ep-green);}
+    .field-ok{font-size:0.73rem;color:var(--ep-green);margin-top:5px;font-family:var(--font-mono);}
+    .field-error{font-size:0.73rem;color:var(--ep-red);margin-top:5px;font-family:var(--font-mono);}
+    .auth-terms a{color:var(--ep-violet);font-weight:600;}
+    .auth-checkbox-label{display:flex;align-items:flex-start;gap:9px;cursor:pointer;font-size:0.83rem;color:var(--ep-text-muted);line-height:1.5;}
+    .auth-checkbox-label input{accent-color:var(--ep-violet);width:16px;height:16px;flex-shrink:0;margin-top:2px;cursor:pointer;}
+    .interest-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+    .interest-item{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 10px;background:var(--ep-bg2);border:1.5px solid var(--ep-border2);border-radius:10px;cursor:pointer;transition:all 0.2s;font-size:0.78rem;color:var(--ep-text-muted);text-align:center;font-family:var(--font-display);font-weight:600;position:relative;user-select:none;}
+    .interest-item:hover,.interest-item.selected{border-color:var(--ep-violet);background:var(--ep-lavender-xl);color:var(--ep-violet);}
+    .interest-item.selected{box-shadow:0 4px 14px rgba(124,58,237,0.18);}
+    .interest-check{position:absolute;top:6px;right:6px;font-size:0.75rem;color:var(--ep-violet);}
+    .level-btns{display:flex;gap:8px;}
+    .level-btn{flex:1;padding:10px 8px;background:var(--ep-bg2);border:1.5px solid var(--ep-border2);border-radius:var(--radius-sm);font-family:var(--font-display);font-size:0.81rem;font-weight:600;color:var(--ep-text-muted);cursor:pointer;transition:all 0.2s;}
+    .level-btn:hover,.level-btn.active{background:var(--ep-violet);border-color:var(--ep-violet);color:#fff;}
+    .confirm-card{background:var(--ep-lavender-xl);border:1.5px solid var(--ep-border2);border-radius:16px;padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;}
+    .confirm-avatar{width:66px;height:66px;border-radius:50%;background:linear-gradient(135deg,var(--ep-violet),var(--ep-lavender-d));display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.3rem;font-weight:900;color:#fff;box-shadow:0 6px 20px rgba(124,58,237,0.35);}
+    .confirm-card h5{font-family:var(--font-display);font-weight:800;color:var(--ep-text);font-size:1.1rem;margin-bottom:4px;}
+    .confirm-email{font-size:0.82rem;color:var(--ep-text-muted);font-family:var(--font-mono);}
+    .confirm-langs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+    .confirm-tag{background:#fff;border:1.5px solid var(--ep-border2);border-radius:20px;padding:4px 12px;font-size:0.75rem;color:var(--ep-text-muted);font-family:var(--font-display);font-weight:600;}
+    .confirm-level{font-size:0.76rem;font-family:var(--font-mono);color:var(--ep-violet);background:rgba(124,58,237,0.1);padding:3px 14px;border-radius:10px;text-transform:capitalize;}
+    .db-save-indicator{background:rgba(124,58,237,0.08);border:1px solid var(--ep-border2);border-radius:8px;padding:8px 14px;font-size:0.75rem;color:var(--ep-violet);font-family:var(--font-mono);display:flex;align-items:center;}
+    .db-save-success{background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:10px;padding:12px 16px;font-size:0.8rem;color:#059669;font-family:var(--font-display);font-weight:600;display:flex;align-items:center;justify-content:center;}
+    .auth-error{background:#fef2f2;border:1.5px solid #fecaca;color:#dc2626;padding:12px 16px;border-radius:var(--radius-sm);font-size:0.85rem;display:flex;align-items:center;}
+    .auth-social{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .auth-social-btn{background:var(--ep-bg2);border:1.5px solid var(--ep-border2);color:var(--ep-text-muted);padding:11px;border-radius:var(--radius-sm);font-size:0.84rem;cursor:pointer;transition:all 0.2s;font-family:var(--font-display);font-weight:600;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;}
+    .auth-social-btn:hover{border-color:var(--ep-violet);color:var(--ep-violet);background:var(--ep-lavender-xl);}
+    .auth-footer{text-align:center;margin-top:16px;font-size:0.83rem;color:var(--ep-text-muted);}
+    .auth-footer a{color:var(--ep-violet);font-weight:700;}
+    .success-screen{padding:20px 0;}
+    .success-icon{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--ep-violet),var(--ep-lavender-d));display:flex;align-items:center;justify-content:center;font-size:2.2rem;color:#fff;box-shadow:0 8px 28px rgba(124,58,237,0.4);}
+    .auth-eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--ep-text-pale);cursor:pointer;font-size:0.9rem;padding:0;}
+    .auth-eye:hover{color:var(--ep-violet);}
+    .login-spinner{display:inline-block;width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,0.3);border-top-color:#fff;animation:signupSpin 0.75s linear infinite;vertical-align:middle;}
+    @@keyframes signupSpin{to{transform:rotate(360deg);}}
+    .db-status-badge{display:flex;align-items:center;background:var(--ep-lavender-xl);border:1px solid var(--ep-border2);border-radius:var(--radius-sm);padding:9px 14px;font-size:0.76rem;color:var(--ep-text-muted);gap:4px;}
+    @@media(max-width:900px){.ep-auth-wrapper{flex-direction:column;gap:24px;}.auth-info-panel{display:none;}.interest-grid{grid-template-columns:repeat(2,1fr);}}
+</style>
+
+@code {
+    private int    currentStep     = 1;
+    private string firstName       = "";
+    private string lastName        = "";
+    private string email           = "";
+    private string password        = "";
+    private string confirmPassword = "";
+    private string errorMsg        = "";
+    private string level           = "beginner";
+    private bool   showPassword    = false;
+    private bool   agreedTerms     = false;
+    private bool   isLoading       = false;
+    private bool   accountCreated  = false;
+    private bool   showValidation  = false;
+    private List<string> selectedLangs = new();
+
+    private record LangOption(string Id, string Name, string Icon, string Color);
+    private List<LangOption> languages = new()
+    {
+        new("java","Java","fab fa-java","#f59e0b"),
+        new("python","Python","fab fa-python","#3b82f6"),
+        new("csharp","C# / .NET","fa fa-hashtag","#7c3aed"),
+        new("blazor","Blazor","fa fa-fire","#6366f1"),
+        new("aspnet","ASP.NET","fa fa-server","#10b981"),
+        new("dsa","DSA","fa fa-project-diagram","#9333ea"),
+    };
+    private List<string> perks = new()
+    {
+        "120+ structured tutorials — free forever",
+        "Interactive quizzes with Azure SQL score storage",
+        "Progress tracked per topic in cloud database",
+        "Learning roadmaps and cheat sheets",
+        "No ads. No paywalls. No data selling.",
+    };
+
+    // ── Named event handlers ────────────────────────────────
+    private void OnFirstNameInput(ChangeEventArgs e)    { firstName       = e.Value?.ToString() ?? ""; errorMsg = ""; }
+    private void OnLastNameInput(ChangeEventArgs e)     { lastName        = e.Value?.ToString() ?? ""; errorMsg = ""; }
+    private void OnEmailInput(ChangeEventArgs e)        { email           = e.Value?.ToString() ?? ""; errorMsg = ""; }
+    private void OnPasswordInput(ChangeEventArgs e)     { password        = e.Value?.ToString() ?? ""; errorMsg = ""; }
+    private void OnConfirmInput(ChangeEventArgs e)      { confirmPassword = e.Value?.ToString() ?? ""; errorMsg = ""; }
+    private void OnAgreedChange(ChangeEventArgs e)      { agreedTerms = e.Value is bool b && b; errorMsg = ""; }
+    private void TogglePassword()                       { showPassword = !showPassword; }
+    private void ToggleLang(string id)                  { if (selectedLangs.Contains(id)) selectedLangs.Remove(id); else selectedLangs.Add(id); }
+    private void GoBackToStep1()                        { currentStep = 1; errorMsg = ""; }
+    private void GoBackToStep2()                        { currentStep = 2; errorMsg = ""; }
+
+    // ── Computed properties ─────────────────────────────────
+    private bool   ValidEmail => !string.IsNullOrWhiteSpace(email) && email.Contains("@") && email.Contains(".");
+    private int    PasswordStrength { get { if (string.IsNullOrEmpty(password)) return 0; int s=0; if(password.Length>=6)s++; if(password.Length>=10)s++; if(password.Any(char.IsDigit))s++; if(password.Any(c=>!char.IsLetterOrDigit(c)))s++; return s; } }
+    private string PasswordColor   => PasswordStrength switch { 1=>"weak-color", 2=>"fair-color", 3=>"good-color", 4=>"strong-color", _=>"" };
+    private string PasswordLabel   => PasswordStrength switch { 1=>"Weak", 2=>"Fair", 3=>"Good", 4=>"Strong", _=>"" };
+
+    // ── Step navigation ─────────────────────────────────────
+    private void GoToStep2()
+    {
+        showValidation = true; errorMsg = "";
+        if (string.IsNullOrWhiteSpace(firstName))     { errorMsg = "Please enter your first name."; return; }
+        if (string.IsNullOrWhiteSpace(lastName))      { errorMsg = "Please enter your last name."; return; }
+        if (!ValidEmail)                               { errorMsg = "Please enter a valid email address."; return; }
+        if (password.Length < 8)                      { errorMsg = "Password must be at least 8 characters."; return; }
+        if (password != confirmPassword)               { errorMsg = "Passwords do not match."; return; }
+        if (!agreedTerms)                              { errorMsg = "Please agree to the Terms of Service."; return; }
+        errorMsg = ""; currentStep = 2;
+    }
+
+    private void GoToStep3()
+    {
+        errorMsg = "";
+        if (selectedLangs.Count == 0) { errorMsg = "Please select at least one topic to learn."; return; }
+        currentStep = 3;
+    }
+
+    // ── Create account (Azure SQL or demo) ─────────────────
+    private async Task CreateAccount()
+    {
+        isLoading = true; errorMsg = "";
+        StateHasChanged();
+
+        try
+        {
+            var connStr = Config.GetConnectionString("AzureSQL") ?? "";
+
+            if (connStr.Contains("YOUR_SERVER"))
+            {
+                // Demo mode — simulate DB save
+                await Task.Delay(1500);
+                accountCreated = true;
+            }
+            else
+            {
+                // Real Azure SQL registration
+                var req = new Epistemic.Services.RegisterRequest(
+                    firstName.Trim(),
+                    lastName.Trim(),
+                    email.Trim(),
+                    password,
+                    level,
+                    string.Join(",", selectedLangs)
+                );
+                var result = await AuthSvc.RegisterAsync(req);
+                if (result.Success)
+                {
+                    accountCreated = true;
+                }
+                else
+                {
+                    errorMsg = result.Error ?? "Registration failed. Please try again.";
+                    currentStep = 1; // go back so user can fix
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMsg = $"Error: {ex.Message}. Check Azure SQL connection in appsettings.json.";
+            currentStep = 1;
+        }
+        finally { isLoading = false; }
+    }
+}

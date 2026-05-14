@@ -1,0 +1,146 @@
+@page "/cheatsheet"
+
+<PageTitle>Cheat Sheets – Epistemic</PageTitle>
+
+<div class="ep-page-hero">
+    <div class="hero-grid"></div>
+    <div class="container py-5">
+        <div class="ep-badge mb-3"><span class="badge-pulse yellow"></span>Quick Reference</div>
+        <h1 class="ep-hero-title">Developer <span class="ep-gradient-text">Cheat Sheets</span></h1>
+        <p class="ep-hero-sub">Quick-reference cards for syntax, APIs, and patterns across languages and frameworks.</p>
+    </div>
+</div>
+
+<section class="ep-section">
+    <div class="container">
+        <div class="row g-4">
+            @foreach (var sheet in sheets)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="ep-sheet-card">
+                        <div class="sc-icon" style="color:@sheet.Color"><i class="@sheet.Icon"></i></div>
+                        <h5>@sheet.Title</h5>
+                        <p>@sheet.Desc</p>
+                        <div class="sc-tags">
+                            @foreach (var t in sheet.Tags)
+                            {
+                                <span class="tn-tag">@t</span>
+                            }
+                        </div>
+                        <button class="btn ep-btn-outline w-100 mt-3 btn-sm">
+                            <i class="fa fa-download me-2"></i>Download PDF
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Inline C# Cheat Sheet Preview -->
+        <div class="ep-inline-sheet mt-5">
+            <h3 class="ep-section-title mb-4">C# Quick Reference <span class="ep-gradient-text">Preview</span></h3>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="ep-code-block">
+                        <div class="ecb-bar"><span>C# Data Types</span><span class="ecb-lang">C#</span></div>
+                        <pre class="ep-code-pre">// Value types
+int    i = 42;
+double d = 3.14;
+bool   b = true;
+char   c = 'A';
+
+// Reference types
+string    s = "Hello";
+int[]     arr = {1,2,3};
+List&lt;int&gt; list = new();
+
+// Nullable types
+int? nullable = null;
+string? maybeNull = null;</pre>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="ep-code-block">
+                        <div class="ecb-bar"><span>C# LINQ Essentials</span><span class="ecb-lang">C#</span></div>
+                        <pre class="ep-code-pre">var nums = new[]{1,2,3,4,5,6};
+
+// Filter
+var evens = nums.Where(n => n % 2 == 0);
+
+// Transform
+var doubled = nums.Select(n => n * 2);
+
+// Aggregate
+int sum   = nums.Sum();
+int max   = nums.Max();
+double avg = nums.Average();
+
+// First / Single
+var first = nums.First(n => n > 3);
+var any   = nums.Any(n => n > 10);
+var all   = nums.All(n => n > 0);</pre>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="ep-code-block">
+                        <div class="ecb-bar"><span>Blazor Quick Reference</span><span class="ecb-lang">Razor</span></div>
+                        <pre class="ep-code-pre">@@page "/route"           // Set route
+@@inject IService Svc    // Inject service
+@@using My.Namespace     // Using
+
+// Data binding
+&lt;input @@bind="name" /&gt;
+&lt;input @@bind:event="oninput" /&gt;
+
+// Events
+&lt;button @@onclick="HandleClick"&gt;Click&lt;/button&gt;
+&lt;button @@onclick="() => count++"&gt;+1&lt;/button&gt;
+
+// Conditionals
+@@if (isLoaded) { ... }
+@@else { &lt;Spinner /&gt; }
+
+// Loops
+@@foreach (var item in items) { ... }</pre>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="ep-code-block">
+                        <div class="ecb-bar"><span>Java Collections</span><span class="ecb-lang">Java</span></div>
+                        <pre class="ep-code-pre">// List
+List&lt;String&gt; list = new ArrayList&lt;&gt;();
+list.add("A"); list.remove(0);
+list.get(0);  list.size();
+
+// Map
+Map&lt;String,Integer&gt; map = new HashMap&lt;&gt;();
+map.put("key", 1);
+map.get("key");
+map.containsKey("key");
+map.forEach((k,v) -> ...);
+
+// Set
+Set&lt;Integer&gt; set = new HashSet&lt;&gt;();
+set.add(1); set.contains(1);
+
+// Stack / Queue
+Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;();
+stack.push(1); stack.pop();</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private record Sheet(string Icon, string Color, string Title, string Desc, List<string> Tags);
+    private List<Sheet> sheets = new()
+    {
+        new("fab fa-java","#f59e0b","Java Complete","Syntax, OOP, Collections, Streams, Lambdas",new(){"OOP","JDBC","Streams","Collections"}),
+        new("fa fa-hashtag","#a78bfa","C# / .NET","Types, LINQ, async/await, generics, delegates",new(){"LINQ","async","Generics","Events"}),
+        new("fa fa-fire","#4f8ef7","Blazor","Components, lifecycle, routing, JS interop",new(){"Components","Routing","Forms","DI"}),
+        new("fa fa-server","#22c55e","ASP.NET Core","Middleware, MVC, Web API, auth, EF Core",new(){"MVC","API","Middleware","EF Core"}),
+        new("fab fa-python","#3b82f6","Python","Syntax, comprehensions, decorators, async",new(){"Lists","Dict","Classes","Async"}),
+        new("fa fa-project-diagram","#00e5b4","DSA Patterns","Big-O, sorting, graphs, DP, trees",new(){"Big-O","Trees","DP","Graphs"}),
+    };
+}
